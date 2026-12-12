@@ -147,8 +147,13 @@ export type Room = {
   visitors: Visitor[]
   total: number
   lanterns?: number
+  chats?: number
+  chatEnabled?: boolean
+  autoChat?: boolean
+  hasSelfie?: boolean
+  encounter?: string
   me: Member | null
-  others: (VisibleCard & { id: string; invited: boolean; meeting: string })[]
+  others: (VisibleCard & { id: string; invited: boolean; received?: boolean; meeting: string })[]
   paired: boolean
   firstDraft: Draft | null
   joinUrl: string

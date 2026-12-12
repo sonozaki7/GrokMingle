@@ -1,0 +1,68 @@
+.directory:has(.bump) {
+  padding: clamp(12px, 3.2vw, 26px);
+  margin-top: 14px;
+}
+.directory:has(.bump) h1 {
+  font-size: clamp(1.5rem, 6vw, 2rem);
+}
+.bump {
+  border-radius: 20px;
+  padding: 12px;
+  background: #fff8f3;
+  border: 1px solid #f1ded2;
+}
+.bump-search,
+.bump-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.bump-search .bot,
+.bump > .soft .bot {
+  flex: none;
+  width: 42px;
+}
+.bump-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 10px 0 6px;
+}
+.sheet .bump .bump-actions .soft {
+  margin: 0;
+  width: auto;
+}
+.bump-actions button,
+.bump .bump-toggle {
+  min-height: 40px;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+}
+.bump .bump-toggle {
+  color: #7b5146;
+  padding-left: 0;
+}
+.sheet .bump .hint {
+  font-size: 0.83rem;
+  line-height: 1.4;
+}
+.setup .auto-choice p {
+  padding: 3px 0 0 28px;
+}
+.setup .auto-choice .check {
+  font-weight: 700;
+}
+@media (max-width: 360px) {
+  .bump {
+    padding: 8px;
+  }
+  .bump-actions {
+    gap: 5px;
+  }
+  .bump-actions button {
+    font-size: 0.8rem;
+    padding: 5px 6px;
+  }
+}

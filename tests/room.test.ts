@@ -284,6 +284,8 @@ test('member, mutual and private fields follow unlock, undo and edits', () => {
   omitted(card(), 'time')
   omitted(card(), 'area')
   assert.equal(party.hello('peer', ownerId, true), true)
+  omitted(card(), 'offer') // Disconnect now revokes both grants, not just the caller's.
+  assert.equal(party.hello('owner', peerId, true), true)
   assert.equal(card().offer, mutualOffer)
   assert.ok(party.join('owner', { ...owner, link: 'https://user:password@example.com' }))
   assert.equal(view('owner').me!.link, secretLink)
@@ -438,6 +440,8 @@ test('snapshot time advances, pauses and expires an approved route for the owner
   }
   assert.equal(party.visit('owner', 'hobbies', false), true)
   const paused = Date.now()
+  party.touch('owner', paused + 3 * dwellMs)
+  party.touch('watch', paused + 3 * dwellMs)
   assert.equal(at('owner', paused + 5 * dwellMs).me!.roam, false)
   assert.equal(at('owner', paused + 5 * dwellMs).me!.area, 'hobbies')
   assert.equal(at('guest', paused + 5 * dwellMs).visitors[0].area, 'hobbies')
@@ -451,6 +455,11 @@ test('snapshot time advances, pauses and expires an approved route for the owner
   assert.equal(at('watch', live + dwellMs).others[0].area, 'business')
   assert.equal(at('owner', live + 2 * dwellMs).me!.area, 'travel')
   assert.equal(at('guest', live + 2 * dwellMs).visitors[0].area, 'travel')
+  // Keep the two phones active so this still tests the absolute eight-hour cap.
+  for (let t = before + 60000; t < before + 8 * 3600000; t += 60000) {
+    party.touch('owner', t)
+    party.touch('watch', t)
+  }
   assert.equal(at('owner', before + 8 * 3600000 - 1).total, 2)
   assert.equal(at('guest', before + 8 * 3600000 - 1).visitors.length, 1)
   const expiry = Date.now() + 8 * 3600000

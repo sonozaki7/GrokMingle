@@ -95,8 +95,14 @@ export function positionBots(people: Visitor[]): Sprite[] {
 
 // Keep the same five places at any attendance. Signs unfold a whole group;
 // in the overview, keep the owner and any followed bot among the big icons.
+// recent: a new arrival takes a slot instead of staying behind the first six.
 export const groupLimit = 6
-export function mapCrowd(people: Visitor[], open: Area | undefined, pinned: string[]) {
+export function mapCrowd(
+  people: Visitor[],
+  open: Area | undefined,
+  pinned: string[],
+  recent = false,
+) {
   const counts = new Map<Area, number>()
   const groups = new Map<Area, Visitor[]>()
   for (const p of people) {
@@ -109,10 +115,10 @@ export function mapCrowd(people: Visitor[], open: Area | undefined, pinned: stri
     if (group.length <= groupLimit || area === open) shown.push(...group)
     else {
       const keep = group.filter((p) => pinned.includes(p.id))
-      const rest = group
-        .filter((p) => !pinned.includes(p.id))
-        .slice(0, Math.max(0, groupLimit - keep.length))
-      const ids = new Set([...keep, ...rest].map((p) => p.id))
+      const rest = group.filter((p) => !pinned.includes(p.id))
+      const slots = Math.max(0, groupLimit - keep.length)
+      const pick = recent ? rest.slice(Math.max(0, rest.length - slots)) : rest.slice(0, slots)
+      const ids = new Set([...keep, ...pick].map((p) => p.id))
       shown.push(...group.filter((p) => ids.has(p.id)))
     }
   }

@@ -1,0 +1,119 @@
+.selfie {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  text-align: start;
+  color: var(--ink);
+  background: #fff7f4;
+  border: 1px solid #f3cfc4;
+  border-radius: 18px;
+}
+
+.selfie p.hint {
+  margin: 0;
+  text-align: start;
+  line-height: 1.45;
+}
+
+.selfie > .soft {
+  width: 100%;
+  margin: 0;
+}
+
+.selfie > .soft[aria-disabled='true'] {
+  opacity: 0.52;
+  cursor: default;
+}
+
+/* Stay in the DOM so a tap can open the picker. display:none skips the camera on mobile. */
+.selfie-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.selfie-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.selfie-preview img {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid #f0d2c8;
+  background: #fffdfb;
+}
+
+.selfie-remove {
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 4px;
+}
+
+.selfie [role='alert'],
+.selfie [role='status'] {
+  margin: 0;
+  text-align: start;
+}
+
+@media (max-width: 360px) {
+  .selfie {
+    padding: 12px;
+  }
+  .selfie-preview img {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.gate .selfie,
+.setup .selfie {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 9px;
+  gap: 6px 10px;
+  margin: 10px 0 16px;
+}
+.selfie > .soft {
+  width: auto;
+  flex: none;
+  min-height: 40px;
+  font-size: 0.9rem;
+  padding: 7px 10px;
+}
+.selfie .selfie-preview img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+.selfie .selfie-preview {
+  order: -1;
+  gap: 5px;
+}
+.selfie p.hint {
+  order: 2;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.selfie .selfie-remove {
+  font-size: 0.85rem;
+}

@@ -1,4 +1,4 @@
-// Local 150-person burst. Spawns its own loopback server and prints counts and timings only.
+// Local crowd burst. Spawns its own loopback server and prints counts and timings only.
 import { gunzipSync } from 'node:zlib'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -7,7 +7,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const count = 150
+const count = process.argv.includes('--150') ? 150 : 100
 const batch = count
 const rounds = 3
 const sharing = {
@@ -163,6 +163,7 @@ function profile(index) {
     area: 'friends',
     link: 'https://example.com/p/' + token,
     project: true,
+    autoChat: true,
     showName: false,
     route: ['friends'],
     roam: false,
@@ -250,6 +251,22 @@ async function rehearse(port) {
     }
   }
 
+  // Let the event timer match all phones before comparing ETags.
+  await new Promise((resolve) => setTimeout(resolve, 1150))
+  const connections = await Promise.all(
+    sessions.map(async (session) => {
+      const participant = session.key
+      const room = await call(port, 'GET', '/api/room', { participant })
+      const target = room.json?.encounter
+      if (!target) throw new Error('no autonomous chat')
+      const log = await call(port, 'GET', '/api/chat/' + target, { participant })
+      if (!log.json?.messages[0]?.bot || /Offer-|Spark-|Ask-/.test(JSON.stringify(log.json)))
+        throw new Error('missing or private auto-intro')
+      return { participant, target }
+    }),
+  )
+  if (new Set(connections.map((c) => c.target)).size !== count) throw new Error('duplicate partner')
+  console.log(`${count / 2} two-way encounters opened automatically; all ${count} phones saw a bot intro`)
   const mine = await call(port, 'GET', '/api/room', { participant: sessions[0].key })
   if (
     mine.status !== 200 ||
@@ -327,6 +344,31 @@ async function rehearse(port) {
         ' raw; unchanged refresh: 0 body bytes',
     )
   }
+  const writes = await Promise.all(
+    connections.map(({ participant, target }, i) =>
+      call(port, 'POST', '/api/chat', {
+        participant,
+        body: { target, text: 'Test line ' + i, nonce: randomBytes(16).toString('hex') },
+      }),
+    ),
+  )
+  if (writes.some((r) => !r.json?.ok)) throw new Error('chat write failed')
+  await Promise.all(
+    connections.map(async ({ participant, target }) => {
+      const res = await call(port, 'GET', '/api/chat/' + target, { participant })
+      const lines = res.json?.messages.filter((m) => !m.bot)
+      if (lines?.length !== 2 || lines[0].mine === lines[1].mine)
+        throw new Error('chat delivery failed')
+    }),
+  )
+  await Promise.all(
+    connections.map(({ participant }) =>
+      call(port, 'POST', '/api/leave', { participant, body: {} }),
+    ),
+  )
+  const gone = await call(port, 'GET', '/api/square', { participant: key() })
+  if (gone.json?.total !== 0 || gone.json.chats !== 0) throw new Error('cleanup failed')
+  console.log(String(count) + " live messages received in pairs; guests and chats cleared")
 }
 
 let child

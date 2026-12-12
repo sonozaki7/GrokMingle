@@ -1,13 +1,12 @@
 import { createRoot } from 'react-dom/client'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   ArrowRight,
   Copy,
-  MapPin,
+  SlidersHorizontal,
   Maximize2,
   Minimize2,
-  Radio,
   Sparkles,
   QrCode,
   Download,
@@ -15,14 +14,52 @@ import {
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/nunito'
 import './style.css'
+import './projector.css'
 import TownMap from './TownMap'
 import People from './People'
+import Encounter from './Encounter'
+import { Access, hosted } from './Access'
 import { Join, Details } from './Join'
 import { BotReply, Connect } from './Connect'
-import { areas, event, type Area, type Room } from '../shared/event'
+import { areas, type Area, type Room } from '../shared/event'
 import { api, errorText, refreshRoom, watchRoom } from './api'
 
-function Town({ room }: { room: Room }) {
+function Brand() {
+  return (
+    <a className="logo" href="/">
+      <span>
+        <Sparkles size={26} />
+      </span>
+      Grok<span>Mingle</span>
+    </a>
+  )
+}
+
+function Town({ room, refresh }: { room: Room; refresh: () => Promise<void> }) {
+  const [localQR, setQr] = useState(true)
+  const qr = hosted ? !!room.joinUrl : localQR
+  const [issue, setIssue] = useState('')
+  const [working, setWorking] = useState(false)
+  async function manage(action: 'show' | 'hide' | 'stop' | 'lock') {
+    if (working) return
+    if (
+      action === 'stop' &&
+      !window.confirm('End this demo? This clears all guests, chats, selfies and QR passes.')
+    )
+      return
+    setWorking(true)
+    setIssue('')
+    try {
+      await api('host/' + action, {})
+      if (action === 'stop' || action === 'lock') location.replace('/')
+      else await refresh()
+    } catch (e) {
+      setIssue(errorText(e))
+    } finally {
+      setWorking(false)
+    }
+  }
+  const [tools, setTools] = useState(false)
   const [full, setFull] = useState(false)
   const [copied, setCopied] = useState(false)
   const code = useRef<HTMLDivElement>(null)
@@ -44,59 +81,78 @@ function Town({ room }: { room: Room }) {
     setTimeout(() => URL.revokeObjectURL(url), 2000)
   }
   return (
-    <main className="town">
-      <header className="intro">
-        <div>
-          <div className="eyebrow">
-            <MapPin size={15} />
-            {event.place} · Thailand
-          </div>
-          <h1>
-            Welcome to <em>{event.town}</em>
-          </h1>
-        </div>
-        {room.lanterns !== undefined && (
-          <span role="status" className="lantern-total">
-            <span aria-hidden="true">🏮</span> {room.lanterns} mutual{' '}
-            {room.lanterns === 1 ? 'hello' : 'hellos'}
-          </span>
-        )}
-        {document.fullscreenEnabled && (
+    <main className="projector" data-tools={tools} data-qr={qr}>
+      <nav aria-label="Presenter">
+        <Brand />
+        <div className="presenter-buttons">
           <button
-            className="outline"
-            onClick={() =>
-              void (
-                full ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-              ).catch(() => {})
-            }
+            className="icon"
+            aria-label="Map controls"
+            aria-expanded={tools}
+            title="Map controls"
+            onClick={() => setTools(!tools)}
           >
-            {full ? <Minimize2 /> : <Maximize2 />} {full ? 'Exit fullscreen' : 'Fullscreen'}
+            <SlidersHorizontal />
           </button>
-        )}
-      </header>
-      <div className="layout">
-        <TownMap room={room} />
-        <aside className="ticket">
-          <div className="eyebrow">
-            <QrCode size={17} /> Afterparty pass
-          </div>
-          <h2>Bring your bot</h2>
-          <p>Connect Grok Bot, pick a goal and meet people along the way.</p>
-          <div className="code" ref={code}>
-            <QRCodeSVG
-              title="Join the Chiang Mai room"
-              size={512}
-              marginSize={4}
-              value={room.joinUrl}
-              level="M"
-              fgColor="#302723"
-            />
-          </div>
-          <div className="address">
-            <a href={room.joinUrl}>{room.joinUrl.replace(/^https?:\/\//, '')}</a>
+          <button
+            className="icon"
+            aria-expanded={qr}
+            aria-controls="join-code"
+            aria-label={qr ? 'Hide QR code' : 'Show QR code'}
+            title={qr ? 'Hide QR code' : 'Show QR code'}
+            disabled={working}
+            onClick={() => (hosted ? void manage(qr ? 'hide' : 'show') : setQr(!qr))}
+          >
+            <QrCode />
+          </button>
+        </div>
+      </nav>
+      {issue && (
+        <p className="warning" role="alert">
+          {issue}
+        </p>
+      )}
+      {tools && (
+        <div className="presenter-extras">
+          {hosted && (
+            <>
+              <button className="quiet" disabled={working} onClick={() => void manage('lock')}>
+                Lock screen
+              </button>
+              <button className="quiet" disabled={working} onClick={() => void manage('stop')}>
+                End demo
+              </button>
+            </>
+          )}
+          {room.chats !== undefined && (
+            <span role="status">
+              {room.chats} bot {room.chats === 1 ? 'chat' : 'chats'}
+            </span>
+          )}
+          {room.lanterns !== undefined && (
+            <span role="status">
+              🏮 {room.lanterns} mutual {room.lanterns === 1 ? 'hello' : 'hellos'}
+            </span>
+          )}
+          {document.fullscreenEnabled && (
+            <button
+              className="icon"
+              aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
+              title="Fullscreen"
+              onClick={() =>
+                void (
+                  full ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+                ).catch(() => {})
+              }
+            >
+              {full ? <Minimize2 /> : <Maximize2 />}
+            </button>
+          )}
+          {!hosted && (
             <button
               className="icon"
               aria-label="Copy join address"
+              title="Copy join address"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(room.joinUrl)
@@ -109,23 +165,39 @@ function Town({ room }: { room: Room }) {
             >
               <Copy />
             </button>
-            <button className="icon" aria-label="Download QR code" onClick={download}>
+          )}
+          {copied && <small role="status">Copied</small>}
+          {qr && !hosted && (
+            <button
+              className="icon"
+              aria-label="Download QR code"
+              title="Download QR code"
+              onClick={download}
+            >
               <Download />
             </button>
-          </div>
-          {copied && <small role="status">Copied</small>}
-          <div className="perforation" />
-          <a className="primary" href="/join">
-            {room.me ? 'Open my card' : 'Join on this device'}
-            <ArrowRight size={19} />
-          </a>
-          <small>
-            {local
-              ? 'Local preview only · run npm run party for phones'
-              : room.publicBotUrl.startsWith('https:')
-                ? 'Review your card before sharing'
-                : 'Use the same Wi-Fi as the host'}
-          </small>
+          )}
+        </div>
+      )}
+      <div className="presentation">
+        <TownMap room={room} />
+        <aside id="join-code" hidden={!qr}>
+          {qr && (
+            <a href={room.joinUrl} aria-label="Join on this device">
+              <div className="code" ref={code}>
+                <QRCodeSVG
+                  title="Join the Chiang Mai room"
+                  size={512}
+                  marginSize={4}
+                  value={room.joinUrl}
+                  level="M"
+                  fgColor="#302723"
+                />
+              </div>
+              <span className="scan-caption">Scan to join</span>
+            </a>
+          )}
+          {local && <small>Local preview only</small>}
         </aside>
       </div>
     </main>
@@ -172,7 +244,8 @@ function Directory({
       <div className="eyebrow">
         <Sparkles size={16} /> You're in · {room.total} joined
       </div>
-      <h1>Meet the town</h1>
+      <h1>{room.encounter ? 'Your bots crossed paths!' : 'Meet the town'}</h1>
+      {room.chatEnabled && <Encounter room={room} refresh={editRefresh} hello={hello} />}
       <TownMap room={room} personal />
       <div className="visit">
         <p aria-live="polite">
@@ -245,6 +318,18 @@ function App() {
   const [room, setRoom] = useState<Room>()
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
+  const [selfie, setSelfie] = useState('')
+  const wasPaired = useRef(false)
+  useEffect(() => {
+    if (!room) return
+    if (!room.paired && wasPaired.current) {
+      setSelfie('')
+      setEditing(false)
+      setNotice('Your session ended. Connect again to rejoin.')
+    }
+    if (room.me) setSelfie('')
+    wasPaired.current = room.paired
+  }, [room?.paired, room?.me?.id])
   const [notice, setNotice] = useState('')
   const seq = useRef(0)
   const tag = useRef('')
@@ -277,9 +362,13 @@ function App() {
     }
     const timer = setInterval(poll, 2800 + Math.random() * 400)
     document.addEventListener('visibilitychange', poll)
+    window.addEventListener('online', poll)
+    window.addEventListener('pageshow', poll)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', poll)
+      window.removeEventListener('online', poll)
+      window.removeEventListener('pageshow', poll)
     }
   }, [refresh])
   const join = location.pathname.startsWith('/join')
@@ -291,6 +380,12 @@ function App() {
   async function leave() {
     try {
       await api('leave', {})
+      if (hosted) {
+        location.replace('/join')
+        return
+      }
+      wasPaired.current = false
+      setSelfie('')
       setNotice('Your card was removed.')
       tag.current = ''
       setRoom(undefined)
@@ -301,23 +396,25 @@ function App() {
   }
   return (
     <>
-      <nav>
-        <a className="logo" href="/">
-          <span>
-            <Sparkles size={26} />
-          </span>
-          Grok<span>Mingle</span>
-        </a>
-        {join ? (
-          <a className="back" href="/">
-            View town <ArrowRight size={17} />
-          </a>
-        ) : (
-          <span className="event">
-            <Radio size={17} /> {event.name}
-          </span>
-        )}
-      </nav>
+      {join && (
+        <nav>
+          {hosted ? (
+            <span className="logo">
+              <span>
+                <Sparkles size={24} />
+              </span>
+              Grok<span>Mingle</span>
+            </span>
+          ) : (
+            <Brand />
+          )}
+          {!hosted && (
+            <a className="back" href="/">
+              View town <ArrowRight size={17} />
+            </a>
+          )}
+        </nav>
+      )}
       {error && (
         <div className="warning" role="alert">
           {error} <button onClick={refresh}>Retry</button>
@@ -335,9 +432,14 @@ function App() {
           </p>
         )
       ) : !join ? (
-        <Town room={room} />
+        <Town room={room} refresh={refresh} />
       ) : !room.paired ? (
-        <Connect botUrl={room.publicBotUrl} refresh={refresh} />
+        <Connect
+          botUrl={room.publicBotUrl}
+          refresh={refresh}
+          selfie={selfie}
+          onSelfie={room.chatEnabled ? setSelfie : undefined}
+        />
       ) : room.me && !editing ? (
         <Directory
           editRefresh={refresh}
@@ -349,14 +451,27 @@ function App() {
           leave={leave}
         />
       ) : (
-        <Join room={room} finish={finish} />
+        <Join room={room} finish={finish} photo={selfie} />
       )}
     </>
   )
 }
 const root = createRoot(document.getElementById('root')!)
-if (location.pathname === '/' && new URLSearchParams(location.search).get('demo') === 'team') {
-  void import('./demo/TeamDemo').then(({ default: TeamDemo }) => root.render(<TeamDemo />))
-} else {
-  root.render(location.pathname === '/bot' ? <BotReply /> : <App />)
-}
+const scripted =
+  location.pathname === '/' && new URLSearchParams(location.search).get('demo') === 'team'
+const TeamDemo = lazy(() => import('./demo/TeamDemo'))
+root.render(
+  location.pathname === '/bot' ? (
+    <BotReply />
+  ) : (
+    <Access>
+      {scripted ? (
+        <Suspense fallback={<p role="status">Opening the demo…</p>}>
+          <TeamDemo />
+        </Suspense>
+      ) : (
+        <App />
+      )}
+    </Access>
+  ),
+)

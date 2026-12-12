@@ -2,15 +2,30 @@ import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { visibleCard, type Room, type Member, type Draft } from '../shared/event'
 
+import { Encounters } from './encounters'
+import { selfie } from './avatar'
 import { draft, profile, areaId } from '../shared/profile'
 
 const id = () => randomBytes(16).toString('hex')
 export const ownerKey = z.string().regex(/^[a-f0-9]{48}$/)
 
 // Each owner approves the itinerary. Compute the current stop on the server,
-// even if the phone is asleep. No per-visitor timers or background messages.
+// through a short app switch. No per-visitor timers or third-party calls.
 export const dwellMs = 24_000
-type Resident = { card: Member; until: number; started: number }
+export const awayMs = 90_000
+export const purgeMs = 600_000
+const registration = profile.extend({
+  autoChat: z.boolean().default(false),
+  selfie: selfie.optional(),
+})
+type Resident = {
+  card: Member
+  until: number
+  started: number
+  seen: number
+  autoChat: boolean
+  selfie?: string
+}
 
 function locationOf({ card, started }: Resident, now: number): Member {
   if (!card.roam) return card
@@ -19,21 +34,89 @@ function locationOf({ card, started }: Resident, now: number): Member {
 }
 
 export class Party {
+  constructor(private capacity = 200) {}
+  joined(key: string) {
+    return this.members.has(key)
+  }
   private members = new Map<string, Resident>()
   private hellos = new Map<string, Set<string>>()
   private pending = new Map<string, { code: string; until: number; draft?: Draft }>()
 
+  private encounters = new Encounters()
+
   expire(now = Date.now()) {
-    for (const [k, v] of this.members) if (v.until <= now) this.leave(k)
+    for (const [k, v] of this.members) {
+      if (v.until <= now || now - v.seen >= purgeMs) this.leave(k)
+      else if (now - v.seen >= awayMs) this.encounters.stop(v.card.id)
+    }
     for (const [k, v] of this.pending) if (v.until <= now) this.pending.delete(k)
+  }
+  // Only the participant's own foreground phone is presence, never a projector.
+  touch(key: string, now = Date.now()) {
+    const r = this.members.get(key)
+    if (!r) return
+    if (r.until <= now || now - r.seen >= purgeMs) return this.leave(key)
+    if (now - r.seen >= awayMs) this.encounters.stop(r.card.id)
+    r.seen = now
+  }
+  tick(now = Date.now()) {
+    this.expire(now)
+    const online = [...this.members.values()].filter((m) => m.autoChat && now - m.seen < awayMs)
+    this.encounters.tick(
+      online.map((r) => locationOf(r, now)),
+      now,
+    )
+  }
+  chat(key: string, target: string, now = Date.now()) {
+    this.expire(now)
+    const owner = this.members.get(key)
+    if (!owner) return null
+    const id = owner.card.id
+    const messages = this.encounters.read(id, target)
+    if (!messages) return null
+    const mutual = this.hellos.get(id)?.has(target) && this.hellos.get(target)?.has(id)
+    const peer = mutual ? [...this.members.values()].find((m) => m.card.id === target) : undefined
+    return {
+      messages,
+      ...(peer?.selfie ? { selfie: peer.selfie } : {}),
+      ...(owner.selfie ? { mySelfie: owner.selfie } : {}),
+    }
+  }
+  send(key: string, body: unknown, now = Date.now()) {
+    this.expire(now)
+    const member = this.members.get(key)
+    return !!member && this.encounters.send(member.card.id, body, now)
+  }
+  control(key: string, action: unknown, target: unknown) {
+    const m = this.members.get(key)
+    if (!m || m.card.sharing.area === 'private') return false
+    if (action === 'next') {
+      if (!target || this.encounters.peer(m.card.id) !== target) return false
+      this.encounters.stop(m.card.id, true)
+    } else if (action === 'pause' || action === 'resume') {
+      m.autoChat = action === 'resume'
+      if (!m.autoChat) this.encounters.stop(m.card.id)
+    } else return false
+    return true
   }
   snapshot(key: string, joinUrl: string, publicBotUrl: string, now = Date.now()): Room {
     this.expire(now)
     const resident = this.members.get(key)
     const me = resident ? locationOf(resident, now) : null
-    const cards = Array.from(this.members.values(), (m) => locationOf(m, now))
+    const cards = [...this.members.values()]
+      .filter((m) => now - m.seen < awayMs)
+      .map((m) => locationOf(m, now))
     return {
       me,
+      chatEnabled: true,
+      ...(!key ? { chats: this.encounters.count } : {}),
+      ...(resident
+        ? {
+            autoChat: resident.autoChat,
+            hasSelfie: !!resident.selfie,
+            encounter: this.encounters.peer(resident.card.id),
+          }
+        : {}),
       total: cards.length,
       joinUrl,
       publicBotUrl,
@@ -52,7 +135,8 @@ export class Party {
             .filter((c) => c.id !== me.id)
             .map((c) => {
               const invited = !!this.hellos.get(me.id)?.has(c.id)
-              const mutual = invited && this.hellos.get(c.id)?.has(me.id)
+              const received = !!this.hellos.get(c.id)?.has(me.id)
+              const mutual = invited && received
               const meeting = mutual
                 ? [me.id, c.id]
                     .sort()
@@ -60,34 +144,52 @@ export class Party {
                     .join('-')
                     .toUpperCase()
                 : ''
-              return { id: c.id, ...visibleCard(c, !!mutual), invited, meeting }
+              return {
+                id: c.id,
+                ...visibleCard(c, !!mutual),
+                invited,
+                ...(received && !invited ? { received: true } : {}),
+                meeting,
+              }
             })
         : [],
     }
   }
-  hello(key: string, target: string, want: boolean) {
+  hello(key: string, target: string, want: boolean, now = Date.now()) {
+    this.expire(now)
     const card = this.members.get(key)?.card
     if (
       !card ||
       target === card.id ||
-      ![...this.members.values()].some(({ card }) => card.id === target)
+      ![...this.members.values()].some(
+        ({ card, seen }) => card.id === target && now - seen < awayMs,
+      )
     )
       return false
     const ids = this.hellos.get(card.id) ?? new Set<string>()
     if (want) ids.add(target)
-    else ids.delete(target)
+    else {
+      const connected = ids.has(target) && this.hellos.get(target)?.has(card.id)
+      ids.delete(target)
+      if (connected) {
+        this.hellos.get(target)?.delete(card.id)
+        if (this.encounters.peer(card.id) === target) this.encounters.stop(card.id, true)
+      }
+    }
     this.hellos.set(card.id, ids)
     return true
   }
   join(key: string, body: unknown) {
     if (!this.members.has(key) && !this.check(key))
       return 'Connect your Grok Bot first. If your request expired, start a new one.'
-    const result = profile.safeParse(body)
+    const result = registration.safeParse(body)
     if (!result.success)
       return 'Check your answers and sharing permission. Use a full https:// profile address or leave it blank.'
     const prior = this.members.get(key)
-    if (!prior && this.members.size >= 200) return 'Town is full right now.'
-    const { consent: _, ...data } = result.data
+    if (!prior && this.members.size >= this.capacity) return 'Town is full right now.'
+    const { consent: _, selfie, autoChat, ...data } = result.data
+    if (autoChat && data.sharing.area === 'private')
+      return 'Choose a shared area or turn off bot chats.'
     if (
       [...this.members.values()].some(
         ({ card }) =>
@@ -117,7 +219,14 @@ export class Party {
     }
     const now = Date.now()
     const started = now - route.indexOf(card.area) * dwellMs
-    this.members.set(key, { card, started, until: now + 8 * 60 * 60 * 1000 })
+    this.members.set(key, {
+      card,
+      started,
+      until: prior?.until ?? now + 8 * 60 * 60 * 1000,
+      seen: now,
+      autoChat,
+      selfie: selfie ?? prior?.selfie,
+    })
     this.pending.delete(key)
     return null
   }
@@ -133,12 +242,16 @@ export class Party {
     return true
   }
   private clearHellos(id: string) {
+    this.encounters.stop(id)
     this.hellos.delete(id)
     for (const ids of this.hellos.values()) ids.delete(id)
   }
   leave(key: string) {
     const member = this.members.get(key)
-    if (member) this.clearHellos(member.card.id)
+    if (member) {
+      this.clearHellos(member.card.id)
+      this.encounters.forget(member.card.id)
+    }
     this.members.delete(key)
     this.pending.delete(key)
   }

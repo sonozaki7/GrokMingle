@@ -16,12 +16,14 @@ import Bot from './Bot'
 import { BotFinder } from './BotFinder'
 import Market from './Market'
 import { Hills, Scenery } from './Scenery'
+import script from './demo/script.json'
 import {
   box,
   width,
   height,
   groupLimit,
   mapCrowd,
+  positionBots,
   spot,
   walk,
   type Point,
@@ -62,8 +64,8 @@ const demo = Object.entries(samples).flatMap(([area, aliases], a) =>
     kind: (i + a * 2) % event.bots.length,
   })),
 )
-// Only the empty town has fictional guests. Each roamer follows the same
-// recommendation rules as an attendee. Offset their starts for the stage demo.
+// Fictional guests fill an empty personal map, and each roamer follows the same
+// recommendation rules as an attendee. The ordinary projector does not use them.
 const tours = [
   ['Bean', suggestRoute('New friends', ['Photography'])],
   ['Sunny', suggestRoute('A travel buddy', ['Local life'])],
@@ -236,12 +238,20 @@ const labels: Record<Area, [number, number]> = {
   hobbies: [1030, 584],
 }
 const entries = Object.keys(spot) as Area[]
-const dressRehearsal = new URLSearchParams(location.search).get('demo') === '150'
-const sampleCrowd = Array.from({ length: 150 - demo.length }, (_, i) => ({
+// Explicit crowd rehearsal only. The ordinary projector stays the four mascots.
+const demoQuery = new URLSearchParams(location.search).get('demo')
+const rehearsalSize = demoQuery === '150' ? 150 : demoQuery === '100' ? 100 : 0
+const sampleCrowd = Array.from({ length: Math.max(0, rehearsalSize - demo.length) }, (_, i) => ({
   id: 'extra-' + i,
   alias: 'Guest ' + (i + demo.length + 1),
   kind: i % event.bots.length,
   area: entries[(i + 1) % entries.length],
+}))
+const teamCast: Visitor[] = script.cast.map((member) => ({
+  id: 'team-' + member.id,
+  alias: member.name,
+  kind: member.kind,
+  area: member.home as Area,
 }))
 
 type Story = { speaker?: string; focus?: Area; matched: boolean; pair: string[] }
@@ -278,7 +288,9 @@ export default function TownMap({
   const blockClick = useRef(false)
   const world = useRef<HTMLDivElement>(null)
   const hills = useRef<HTMLDivElement>(null)
-  const preview = room.total === 0
+  const preview = room.total === 0 || (!personal && !story && !room.visitors.length)
+  // Story, a personal phone, and an explicit crowd rehearsal keep their own casts.
+  const teamStage = !personal && !story && !rehearsalSize
   const focus = story?.focus
   const scripted = !!story
   useEffect(() => {
@@ -301,19 +313,33 @@ export default function TownMap({
     return () => query.removeEventListener('change', changed)
   }, [])
   useEffect(() => {
-    if (!preview || still) return
+    if (!preview || still || teamStage) return
     const timer = setInterval(() => setTick((t) => t + 1), 5700)
     return () => clearInterval(timer)
-  }, [preview, still])
-  let people: Visitor[] = preview ? previewAt(tick) : room.visitors
-  if (preview && dressRehearsal) people = people.concat(sampleCrowd)
+  }, [preview, still, teamStage])
+  let people: Visitor[] = teamStage ? room.visitors : preview ? previewAt(tick) : room.visitors
+  if (preview && rehearsalSize) people = people.concat(sampleCrowd)
   // The owner's view is private. The projector never asks for a member card.
   if (owner)
     people = [
       ...people.filter((p) => p.id !== owner.mapId),
       { id: owner.mapId, alias: 'You', kind: owner.kind, area: owner.area },
     ]
-  const { bots, counts, grouped } = mapCrowd(people, place, [selected, owner?.mapId ?? ''])
+  const taken = new Set(
+    people.map((p) => p.alias.trim().toLowerCase()).filter((name) => name && name !== 'you'),
+  )
+  // Mascots are not guests: they never enter the totals, the cap, or the finder.
+  const mascots = teamStage
+    ? teamCast.filter((bot) => !taken.has(bot.alias.toLowerCase()))
+    : []
+  // Live arrivals keep their places. Only a full district yields its slots to the newest.
+  const { bots: visible, counts, grouped } = mapCrowd(
+    people,
+    place,
+    [selected, owner?.mapId ?? ''],
+    !preview && !story,
+  )
+  const bots = positionBots([...visible, ...mascots])
   const chosen = bots.find((bot) => bot.id === selected)
   useEffect(() => {
     if (selected && !chosen) setSelected('')
@@ -462,9 +488,13 @@ export default function TownMap({
           {story
             ? 'Team simulation'
             : preview
-              ? dressRehearsal
-                ? '150 sample bots'
-                : 'Sample bots'
+              ? rehearsalSize
+                ? rehearsalSize + ' sample bots'
+                : teamStage
+                  ? room.total + ' joined'
+                  : room.total
+                    ? room.total + ' joined · Sample bots'
+                    : 'Sample bots'
               : room.total + ' joined'}
         </div>
         {grouped ? (
@@ -574,6 +604,9 @@ export default function TownMap({
           </div>
         </div>
       </div>
+      {preview && rehearsalSize > 0 && !personal && !story && (
+        <span className="sample-mark">{rehearsalSize} sample bots</span>
+      )}
       <div className="map-actions">
         <div className="map-prompt" aria-live="polite">
           {chosen ? (
@@ -588,7 +621,7 @@ export default function TownMap({
               <b>{spot[place].title}</b> ·{' '}
               {grouped ? (counts.get(place) ?? 0) + ' on the map' : spot[place].question}
             </>
-          ) : !people.length ? (
+          ) : !people.length && !mascots.length ? (
             'Bots appear here when their owners opt in.'
           ) : grouped ? (
             'Tap a sign to see all bots there.'

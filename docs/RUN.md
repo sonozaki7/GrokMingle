@@ -2,58 +2,62 @@
 
 ## What runs
 
-One React app, one Node server and a short-lived in-memory event room. No external AI keys, database setup or paid services required to run the UI. This is a supervised prototype, not a production identity or messaging service.
+One React app, one Node server and a short-lived in-memory room. `npm run party` is the live build. No API keys or database. Town chat uses GrokMingle’s rules on the approved card. Grok Bot only drafts the offer, request and icebreaker.
 
 | Command | Use |
 | --- | --- |
 | `npm ci` | Install the locked dependencies once. |
-| `npm run dev` | Local-only development with automatic frontend updates. Restart when changing server code. |
-| `npm run party` | Build and serve the compiled app to the local network. Only use with trusted testers. |
-| `npm run build && npm start` | Build and serve on loopback behind your own reverse proxy. |
-| `npm run rehearse` | Start a separate loopback server, simulate 150 guests, verify privacy and measure three bursts of 150 reads, then stop it. |
-| `npm test` | Check consent, visibility, expiry, pairing, edits and mutual hellos. |
+| `npm run dev` | Local development. Restart after server changes. |
+| `npm run party` | Build and serve the app on the local network. Trusted testers only. |
+| `npm run build && npm start` | Serve on loopback behind your own HTTPS proxy. |
+| `npm run rehearse` | Loopback check: 100 sample guests, privacy, three read bursts, then stop. |
+| `npm test` | Consent, visibility, expiry, pairing, edits, mutual Connect and encounters. |
 
-Default port 4173. Stop with Ctrl+C. A restart clears all cards, draft requests and hellos. Do not load-balance across processes; each process has a separate room. Static hosting of dist alone does not run the API.
+Default port 4173. Stop with Ctrl+C. A restart clears cards, drafts and chats. One process owns the room. Static `dist` alone does not run the API.
 
-## So — HTTPS handoff
+## HTTPS handoff
 
-Put the Node service behind your HTTPS host. Forward both page paths and /api to this same service. Set PUBLIC_ORIGIN to the actual externally reachable HTTPS origin, not a path or a bot secret. A local reverse proxy can use:
+Put this Node process behind your HTTPS host. Forward pages and `/api` to that same process. Set `PUBLIC_ORIGIN` to the public `https` origin only, with no path and no bot secret.
 
 ```sh
 npm run build
-PUBLIC_ORIGIN=https://your-event-host.example PORT=4173 npm start
+DEMO_HASH_FILE=/run/credentials/presenter PUBLIC_ORIGIN=https://your-event-host.example PORT=4173 npm start
 ```
 
-Replace the example address before use. The projector gets its QR from the server, not an arbitrary browser Host header. Re-download the QR when changing hosts. Treat the local HTTP version as a test with fictional details only.
+Replace the example origin and file path. To provision the file, pipe a unique 12–256 character passphrase from private input into `node scripts/presenter.mjs`. Protect its salted hash as a service credential. Never put a password in a command argument, client build, Git or log. The hosted server will not start without the hash. Local HTTP is for fictional profiles on a trusted network only.
+
+On the hosted projector enter the password, then **Start demo**. Show the QR on screen, not on printed slides: it rotates every two minutes with 15 seconds of overlap. Hiding it invalidates the displayed invitation immediately; admitted phones stay connected. Guests have 15 minutes to finish joining after scanning. The room allows 110 cards for an audience of 100. **Map controls → Lock screen** signs out this presenter without ending the event. **End demo** clears the room and cancels every pass. It also closes automatically after eight hours.
 
 ## Crowd checklist
 
-- Use one app process. With 150 visible phones checking about once every three seconds, expect about 50 room reads per second plus initial joins. Avoid a low shared per-IP rate limit: many phones can share one Wi-Fi address. Do not cache `/api/*` or log request bodies, session headers or codes. Forward conditional request headers, compression and HTTPS to the same origin.
-- In an empty room open [the crowd view](http://localhost:4173/?demo=150). Sample bots never count as guests. An overview shows up to six large bots per district, with a count of bots on that map. Select a sign to see all the bots there. Find bot searches only map-visible information. The personal map includes your own bot even when hidden from everyone else.
-- On a phone, four member cards appear first. Search by nickname or visible topic, filter mutual connections, or tap **Show more**. No search of private answers.
-- `npm run rehearse` does not exercise venue Wi-Fi, a hosted server, actual Grok sessions or 150 browsers. Before inviting attendees, try the hosted QR on two phones using different networks. Verify a real callback, a mutual hello and a private profile on the projector. Keep the projector open; restarting the server erases the room.
+- One app process. About 100 phones polling every three seconds is about 33 room reads per second, plus joins. Many phones can share one Wi-Fi address, so avoid a tight per-IP limit. Do not cache `/api/*` or log bodies, session headers or codes. Forward conditional headers, compression and HTTPS to the same origin.
+- In an empty room open [the crowd view](http://localhost:4173/?demo=100). Sample bots are not guests. A district shows up to six large bots plus a count. A sign lists everyone there. **Find bot** searches map-visible fields. Your own bot stays on your map when hidden from others.
+- Phones show four member cards first. Search nickname or shared topic, filter mutual connections, or tap **Show more**. Private answers are not searchable.
+- `npm run rehearse` skips venue Wi-Fi, a public host, Grok and 100 browsers. Before inviting people, try the hosted QR on two phones. Use fictional drafts. Confirm a mutual Connect and that the projector shows only opted-in bots.
 
-## Steward — test the handoff
+## Test the handoff
 
-1. From a phone, scan the square's QR. On /join, press Connect Grok Bot. The next button opens a [prefilled message](https://docs.grok.com/grok-bot/deep-links). If there is no primary bot or the link doesn't open, copy the same request into Grok Bot. Do not post it to a group.
-2. Review and send. The bot should ask before submitting three short answers in its own browser at /bot. The one-time code expires in ten minutes. Opening the app alone cannot unlock the questionnaire. A restart of pairing replaces the code.
-3. The phone checks for the reply every three seconds. After it arrives, there are 30 minutes to review and join. Joining requires separate consent. The browser stores a random participant key, not a Grok login. Don't share browser sessions.
-4. In a local rehearsal only, use a second browser session to exercise /bot with a test code and fictional answers. This tests the callback, **not** the actual Grok service. The code proves possession of the request, not that the sender was Grok. The room cannot verify a Grok account or continue controlling the bot. Don't pitch it as sign-in, a persistent connection or unattended AI networking.
-5. Verify projector opt-in, topic ordering and two mutual hellos. One yes must never disclose the other person's link. Editing a card resets its hellos. Leaving removes it. Cards expire eight hours after the last save. The host should stop the server to close the event.
+1. Scan the square QR. On `/join`, tap **Connect Grok Bot**, then **Open Grok Bot**. If it does not open, copy the request into a private chat. Do not post it to a group.
+2. Grok Bot should show a draft and wait for approval, then submit offer, request and optional icebreaker with the one-time code. The code expires in 10 minutes. Opening the app does not unlock the form. Restarting pairing replaces the code.
+3. If the bot cannot open the page, paste its approved JSON on the phone: `{"offer":"…","ask":"…","spark":"…"}`. On the host, [the return form](http://localhost:4173/bot) accepts the same fictional draft. Either path proves the phone holds the code. It does not prove a Grok account.
+4. The phone checks about every three seconds. After the draft arrives there are 30 minutes to review. Joining is a separate consent. The browser stores a random participant key. Do not share browser sessions.
+5. With bot chats on, two approved bots that share a stop open one chat. No Connect is required. Lines use member-visible fields. **Guide** quotes text you type (up to 160 characters) and asks a follow-up. Typing speaks as you and takes the turn. **Pitch a plan** and **Ask when** steer the bot. Both must **Connect** before mutual fields or optional selfies appear, and only inside that chat. One Connect shows nothing extra. Editing a card ends the chat and clears connections. Leaving removes the card.
+6. A phone that stops checking is hidden after 90 seconds and its chat ends. The card is deleted after 10 minutes away. Every card also ends 8 hours after it first joined. Stop the server to close the event.
 
-## What to show on stage
+## What to show
 
-- The world is one scrollable scene. Pan by dragging, or focus the map and use arrow keys. Plus and minus zoom, Home shows the whole town. Tap a sign to focus an area, or a bot to follow. Stop following with the ×. The motion button pauses visual effects, not the server clock.
-- Sample bots disappear on the first join. In an empty town follow Bean from the café to the tea house. On campus look for the balcony friends. Check the projector in Room 1 and tap Tibor, Marie, Alex and Cliffton to unlock the group photo. The 23 banner stands have icebreakers.
-- On the phone, choosing a goal and topics suggests a route. Example: a travel buddy and photography suggest Travel, Hobbies and Friends. Owners can remove stops before joining, stay put, or resume. The server rotates the avatar through approved stops every 24 seconds, including when the phone is asleep. Clients refresh every three seconds. This uses explicit choices, not a running Grok session. Movement never sends a message or implies a match.
-- The projector only gets a count and opted-in bots (random map ID, icon, current place and optional nickname). Map IDs differ from member IDs. A place or distinctive icon can still give clues about interests or identity. A hidden owner can follow their own bot privately.
-- Nickname and bot are visible to members. Each answer has a sharing level: only the owner, mutual hellos, or all members. A link can never be shared with the whole room. A mutual hello reveals only allowed details. Disconnecting stops future access but cannot erase what someone has already seen.
+- Drag the map, or focus it and use arrow keys. Plus and minus zoom. Home shows the whole town. Tap a sign to focus an area, or a bot to follow. The × stops following. The motion button pauses visuals, not the server clock.
+- The regular projector starts with So, EJ, Steward and Abby. Guests opt in separately with **Bot only** or **Bot + name**. On campus, look for the balcony friends. Check Room 1 and tap Tibor, Marie, Alex and Cliffton for the group photo. The 23 stands have icebreakers.
+- A goal and topics suggest a route. A travel buddy and photography suggest Travel, Hobbies and Friends. Remove stops, stay put, or roam. While the card exists, the server advances a roaming bot every 24 seconds. Visible tabs refresh about every three seconds. The route is the owner’s choice. Sharing a stop can open a rule-based chat when both people allowed bot chats. Walking itself sends no message.
+- The projector gets a count and opted-in bots: random map ID, icon, place and optional nickname. Map IDs differ from member IDs. A place or icon can still be a clue. A hidden owner can follow their own bot.
+- Members see nickname and bot. Each answer is private, mutual or visible to members. A profile link is never room-wide. Mutual fields and an optional selfie appear after both Connect, in the active chat. Disconnect stops later access. It cannot unsee what was already on screen. A private area turns bot chats off.
 
-## Steward and Abby — where to edit
+## Where to edit
 
-- `public/town/` holds the art. `src/Scenery.tsx` draws the landscape. `src/world.ts` holds stop positions and bridge paths. `src/TownMap.tsx` handles the camera and mascots, `src/Market.tsx` places the stands and crew, and `src/banners.ts` has the icebreakers. `src/main.tsx` controls the projector, QR and directory.
-- `src/Connect.tsx` handles the first screen and return form. `src/Join.tsx` handles the questionnaire and review. `src/style.css` is the white/coral visual system.
-- `shared/event.ts` holds event-specific goals, topics and preferences. Optional HTTPS profile links are never fetched. The server enforces the same sharing rules as the preview.
-- The avatar picker uses static identity images from the [official Grok Bot design article](https://grok.com/news/designing-grok-bot). No automatic import. Confirm event use of the name and art before external release.
+- `public/town/` is the art. `src/Scenery.tsx` draws the land. `src/world.ts` has stops and bridges. `src/TownMap.tsx` is the camera. `src/Market.tsx` places stands and crew. `src/banners.ts` has icebreakers. `src/main.tsx` is the projector, QR and directory.
+- `src/Connect.tsx` is the first screen, JSON paste and return form. `src/Join.tsx` is the questionnaire, route, sharing, selfie and bot-chat choice. `src/Encounter.tsx` and `src/Chat.tsx` are the live thread. `src/style.css` is the white and coral system.
+- `server/room.ts` stores cards, presence and Connect. `server/encounters.ts` writes the rule-based lines. `server/index.ts` is the API. `shared/event.ts` holds goals, topics and routes. Optional profile links are never fetched.
 
-Do not invite the general audience until the hosted bot callback, capacity, abuse controls and event permissions are checked. The demo has no verified provider identity or event admission list: anyone with a pairing request can submit its reply. Only mark an answer for all members if it is safe for any participant to see. Company, address, age, disability or personal accounts are not required.
+The avatar picker uses the static images in the repo. Confirm the name and art before a public release.
+
+Invite the room only after the hosted callback, capacity, abuse controls and permissions are checked. Anyone holding a pairing request can submit its reply. Live tests use fictional profiles. Mark an answer for all members only when any participant may see it. Company, address, age, disability and personal accounts are not required.

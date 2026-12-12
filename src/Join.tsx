@@ -32,6 +32,7 @@ import {
   type VisibleCard,
 } from '../shared/event'
 import Bot from './Bot'
+import Selfie from './Selfie'
 import { api, blank, errorText } from './api'
 import './sharing.css'
 
@@ -137,7 +138,18 @@ export function Details({ card }: { card: VisibleCard }) {
     </article>
   )
 }
-export function Join({ room, finish }: { room: Room; finish: () => Promise<void> }) {
+export function Join({
+  room,
+  finish,
+  photo = '',
+}: {
+  room: Room
+  finish: () => Promise<void>
+  photo?: string
+}) {
+  const [auto, setAuto] = useState(room.autoChat ?? true)
+  const [selfie, setSelfie] = useState<string | undefined>(room.hasSelfie ? undefined : photo)
+  const hasPhoto = selfie === undefined ? room.hasSelfie : !!selfie
   const [form, setForm] = useState<Card>(() => {
     const base = { ...blank, ...(room.me ?? room.firstDraft) }
     // Editing starts at the current stop rather than teleporting a pinned bot.
@@ -251,6 +263,7 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
         area,
         roam,
         showName: form.project && form.showName,
+        ...(room.chatEnabled ? { autoChat: auto && form.sharing.area !== 'private', selfie } : {}),
         consent,
       })
       await finish()
@@ -280,6 +293,7 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
         membersSee[field] === undefined,
     )
     .map((field) => shareLabels[field])
+  if (hasPhoto) afterHello.push('Selfie')
   const staying = !preview.roam || form.route.length < 2
   const mapChoice = !form.project ? 'Off map' : form.showName ? 'Bot + name' : 'Bot only'
   return (
@@ -346,6 +360,14 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                 </button>
               </span>
             </div>
+            {room.chatEnabled &&
+              (selfie === undefined && room.hasSelfie ? (
+                <button type="button" className="quiet" onClick={() => setSelfie('')}>
+                  Remove my selfie
+                </button>
+              ) : (
+                <Selfie value={selfie ?? ''} onChange={setSelfie} />
+              ))}
             <div className="draft">
               <div className="split">
                 <b>{room.me ? 'Your intro' : 'From your Grok Bot'}</b>
@@ -511,14 +533,14 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
               <Details card={membersSee} />
               {!!afterHello.length && (
                 <p className="hint">
-                  Once you both say hello: {afterHello.join(', ').toLowerCase()}.
+                  Once you both connect: {afterHello.join(', ').toLowerCase()}.
                 </p>
               )}
               {sharingOpen && (
                 <div className="share-list">
                   <p className="hint">
-                    Members see your bot and nickname. Mutual means you both said hello. Private
-                    means just you.
+                    Members see your bot and nickname. Mutual means you both chose to connect.
+                    Private means just you.
                   </p>
                   {shareKeys
                     .filter((key) => filled(form, key))
@@ -612,13 +634,34 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                             remember(form.route, e.target.checked)
                           }}
                         />
-                        Visit each stop automatically, even when I’m away.
+                        Visit each stop automatically.
                       </label>
                     </>
                   )}
                 </>
               )}
             </div>
+            {room.chatEnabled && (
+              <div className="auto-choice">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={auto && form.sharing.area !== 'private'}
+                    disabled={form.sharing.area === 'private'}
+                    onChange={(e) => {
+                      setAuto(e.target.checked)
+                      setConsent(false)
+                    }}
+                  />
+                  Let my bot start chats at my stops
+                </label>
+                <p className="hint">
+                  {form.sharing.area === 'private'
+                    ? 'Your area is private. Change Sharing to allow encounters.'
+                    : 'Local bots use your shared card. Your chat partner can tell you crossed paths.'}
+                </p>
+              </div>
+            )}
             <fieldset className="map-opt">
               <legend>Public town map</legend>
               <div>
@@ -643,7 +686,7 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                 </p>
               )}
             </fieldset>
-            {room.me && <p className="hint">Saving changes resets your hellos.</p>}
+            {room.me && <p className="hint">Saving ends your chat and resets connections.</p>}
             <label className="check">
               <input
                 type="checkbox"
@@ -651,7 +694,8 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
               />
-              Save and share as shown for up to 8 hours. I can leave sooner.
+              Save and share as shown for up to 8 hours.
+              {room.chatEnabled ? ' Cleared after 10 min away.' : ' I can leave sooner.'}
             </label>
           </>
         )}

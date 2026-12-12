@@ -6,8 +6,8 @@ import './people.css'
 
 const STEP = 4
 
-function band(meeting: string, invited: boolean) {
-  return meeting ? 0 : invited ? 1 : 2
+function band(meeting: string, invited: boolean, received?: boolean) {
+  return received ? 0 : meeting ? 1 : invited ? 2 : 3
 }
 
 export default function People({
@@ -52,7 +52,8 @@ export default function People({
           })
           .sort(
             (a, b) =>
-              band(a.c.meeting, a.c.invited) - band(b.c.meeting, b.c.invited) ||
+              band(a.c.meeting, a.c.invited, a.c.received) -
+                band(b.c.meeting, b.c.invited, b.c.received) ||
               b.score - a.score ||
               a.seq - b.seq,
           )
@@ -142,14 +143,30 @@ export default function People({
             <section key={c.id} id={'person-' + c.id} tabIndex={-1}>
               {reason && <h3>{reason}</h3>}
               <Details card={c} />
+              {room.chatEnabled && !c.meeting && (
+                <p className="hint">
+                  {c.received ? 'They want to connect. ' : ''}Both connect to share mutual details
+                  and a chat selfie, if added.
+                </p>
+              )}
               {c.meeting && (
                 <p className="match" role="status">
-                  You both said hello! Find each other by the coffee table with the same lantern
-                  code: <b>{c.meeting}</b>
+                  Connected! Find each other by the coffee table with the same lantern code:{' '}
+                  <b>{c.meeting}</b>
                 </p>
               )}
               <button type="button" className="soft" onClick={() => void hello(c.id, !c.invited)}>
-                {!c.invited ? 'Say hello' : c.meeting ? 'Disconnect' : 'Hello sent · Undo'}
+                {!c.invited
+                  ? room.chatEnabled
+                    ? c.received
+                      ? 'Connect back'
+                      : 'Connect'
+                    : 'Say hello'
+                  : c.meeting
+                    ? 'Disconnect'
+                    : room.chatEnabled
+                      ? 'Requested · Undo'
+                      : 'Hello sent · Undo'}
               </button>
             </section>
           )
