@@ -6,7 +6,7 @@ Grok Bot Hackathon · Chiang Mai · 12 December 2026
 
 **Status:** Working event prototype. Bot handoff needs a reachable HTTPS host for the real cloud test. [Build guide](docs/BUILD.md) · [Town & phone screens](docs/DESIGN.md) · [Pitch & launch](docs/PITCH.md)
 
-**[Team rule](AGENTS.md): human contributors only.** Prefer Grok as a tool, never an author. Use your own GitHub-linked email. Run `npm ci` once after pulling to enable commit and push checks. Existing custom hooks are preserved; chain the two checks manually in that case. GitHub separately flags unrecognized accounts after pushes and on pull requests.
+**[Team rule](AGENTS.md): human contributors only.** Prefer Grok as a tool, never an author. Use your own GitHub-linked email. Run `npm ci` once after pulling to enable commit and push checks. Existing custom hooks are preserved; chain the two checks manually in that case. Team members: send a pull request with human-authored commits. The GitHub check must pass before merging to main. The owner can push directly.
 
 ## Run the starter
 
@@ -18,6 +18,8 @@ npm run party
 ```
 
 Open **http://localhost:4173** for the projector. The QR and download button use the host’s local network address. Phones must be on the same trusted Wi-Fi, with device-to-device access allowed. **A private Wi-Fi address is not reachable from a cloud bot.** For that test, So must supply the public HTTPS origin as described in [the runbook](docs/RUN.md). No demo cards are real attendees.
+
+Tap a standing banner for a conversation starter. **Banners →** switches streets. Find all three organizers for a group photo. They’re part of the art, not attendee accounts.
 
 1. Scan → **Connect Grok Bot** → review and send the request. A one-time reply is mandatory before the questionnaire. This is not Grok account authentication.
 2. Choose one of eight Grok Bot icons and a nickname. Confirm an event goal, topics, skills, request, availability and preferred way to meet.

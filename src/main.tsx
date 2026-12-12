@@ -21,6 +21,7 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/nunito'
 import './style.css'
 import Bot from './Bot'
+import Market from './Market'
 import { Join, Details } from './Join'
 import { BotReply, Connect } from './Connect'
 import { event, type Room } from '../shared/event'
@@ -32,12 +33,12 @@ const demo = ['Bean', 'Pip', 'Boba', 'Ziggy', 'Mochi', 'Rio'].map((alias, kind) 
   kind,
 }))
 const spots = [
-  [49, 61],
-  [29, 68],
-  [69, 66],
-  [42, 80],
-  [60, 81],
-  [82, 76],
+  [36.5, 57],
+  [50, 56],
+  [63.5, 57],
+  [30, 77],
+  [47, 76],
+  [67, 77],
 ]
 
 function Town({ room }: { room: Room }) {
@@ -96,10 +97,14 @@ function Town({ room }: { room: Room }) {
       <div className="layout">
         <section className="stage" aria-label="Chiang Mai market">
           <div className="map">
-            <img src="/day-market.svg" alt="Illustrated Chiang Mai market in the afternoon" />
+            <img
+              src="/town/square.webp"
+              alt="Pixel art Chiang Mai market with a red brick gate, cafés and a canal"
+            />
             <span className="badge">
               <Sun size={16} /> {preview ? 'Preview · sample bots' : 'Market square'}
             </span>
+            <Market />
             {visitors.slice(current * 6, current * 6 + 6).map(({ alias, id, kind }, i) => (
               <button
                 type="button"
