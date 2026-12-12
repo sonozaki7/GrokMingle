@@ -35,7 +35,7 @@ Replace the example address before use. The projector gets its QR from the serve
 
 ## Steward and Abby — where to edit
 
-- `public/town/` has the square and three organizer sprites. `src/Market.tsx` positions each stand and organizer. Edit `src/banners.ts` for banner names and questions. `src/main.tsx` controls the square, QR and member directory. Sample bots are labeled and disappear after the first signup.
+- `public/town/` has the square and four town crew sprites. `src/Market.tsx` positions the stands, characters and nameplates. Edit `src/banners.ts` for banner names and questions. `src/main.tsx` controls the square, QR and member directory. Sample bots are labeled and disappear after the first signup.
 - `src/Connect.tsx` handles the first screen and return form. `src/Join.tsx` handles the questionnaire and review. `src/style.css` is the white/coral visual system.
 - `shared/event.ts` holds event-specific goals, topics and preferences. Optional HTTPS profile links are never fetched. The public square receives only the count and selected nicknames, icon choices and random IDs.
 - The avatar picker uses static identity images from the [official Grok Bot design article](https://grok.com/news/designing-grok-bot). No automatic import. Confirm event use of the name and art before external release.

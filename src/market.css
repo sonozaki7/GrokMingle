@@ -45,8 +45,28 @@
   transform: translate(-50%, -50%);
   border-radius: 5px;
 }
-.organizer {
-  height: 23%;
+.npc-name {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.15em 0.5em;
+  font: 900 clamp(11px, 1.85cqw, 17px) / 1.1 var(--head);
+  color: #fffdf5;
+  background: #46291f;
+  border: 1px solid #fff5ce;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #67341452;
+}
+.npc-name::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 0.33em solid transparent;
+  border-top-color: #46291f;
 }
 .organizer img {
   height: 100%;
@@ -95,7 +115,7 @@
   border-radius: 50%;
 }
 .discovery-card .eyebrow {
-  margin: 0 22px;
+  margin: 0 32px;
   text-wrap: balance;
 }
 .discovery-card .poster {
@@ -114,6 +134,18 @@
 .souvenir img {
   width: 33%;
   filter: drop-shadow(0 3px 0 #6738184d);
+}
+@media (max-width: 600px) {
+  .map {
+    /* Leave room between the street controls and the crew nameplates. */
+    min-height: 248px;
+  }
+  .organizer:is(:hover, :focus-visible) {
+    transform: translate(-50%, -50%);
+  }
+  .npc-name {
+    padding: 1px 4px;
+  }
 }
 @container (max-width: 550px) {
   .map .badge,

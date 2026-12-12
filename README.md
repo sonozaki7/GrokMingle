@@ -19,7 +19,7 @@ npm run party
 
 Open **http://localhost:4173** for the projector. The QR and download button use the host’s local network address. Phones must be on the same trusted Wi-Fi, with device-to-device access allowed. **A private Wi-Fi address is not reachable from a cloud bot.** For that test, So must supply the public HTTPS origin as described in [the runbook](docs/RUN.md). No demo cards are real attendees.
 
-Tap a standing banner for a conversation starter. **Banners →** switches streets. Find all three organizers for a group photo. They’re part of the art, not attendee accounts.
+Tap a standing banner for a conversation starter. **Banners →** switches streets. Tap Tibor, Marie, Alex and Cliffton to reveal a group photo. They’re part of the art, not attendee accounts.
 
 1. Scan → **Connect Grok Bot** → review and send the request. A one-time reply is mandatory before the questionnaire. This is not Grok account authentication.
 2. Choose one of eight Grok Bot icons and a nickname. Confirm an event goal, topics, skills, request, availability and preferred way to meet.

@@ -47,7 +47,8 @@ const marks: Record<string, LucideIcon> = {
 
 const hosts = [
   { name: 'Tibor', x: 26, y: 41, hint: 'Spot the “Tee” badge and the laptop.' },
-  { name: 'Marie', x: 50, y: 34, hint: 'Camera ready. Time for a team photo!' },
+  { name: 'Marie', x: 42, y: 34, hint: 'Camera ready. Time for a team photo!' },
+  { name: 'Alex', x: 58, y: 34, hint: 'Look for the tiny red heart on his white polo.' },
   { name: 'Cliffton', x: 74, y: 41, hint: 'Green sweatshirt, notebook tucked under one arm.' },
 ]
 type Host = (typeof hosts)[number]
@@ -198,6 +199,7 @@ export default function Market() {
           style={{ left: host.x + '%', top: host.y + '%' }}
           onClick={() => show(host)}
         >
+          <span className="npc-name">{host.name}</span>
           <img src={'/town/' + host.name.toLowerCase() + '.webp'} alt="" />
         </button>
       ))}
@@ -216,7 +218,9 @@ export default function Market() {
             </button>
             {'hint' in detail ? (
               <>
-                <div className="eyebrow">Organizer · {found.length} of 3 found</div>
+                <div className="eyebrow">
+                  Crew · {found.length} of {hosts.length} found
+                </div>
                 <div className="souvenir">
                   {(found.length === hosts.length ? hosts : [detail]).map((h) => (
                     <img key={h.name} src={'/town/' + h.name.toLowerCase() + '.webp'} alt={h.name} />
@@ -225,7 +229,7 @@ export default function Market() {
                 <h2 id="discovery-name">You found {detail.name}!</h2>
                 <p>
                   {found.length === hosts.length
-                    ? 'All three together! Thanks, Tibor, Marie and Cliffton, for bringing Chiang Mai’s builders together.'
+                    ? 'Thanks, Tibor, Marie, Alex and Cliffton, for bringing Chiang Mai’s builders together!'
                     : detail.hint}
                 </p>
               </>
