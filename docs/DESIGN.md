@@ -1,10 +1,26 @@
 # The afterparty: one town, two views
 
-[Team checklist](../README.md) · [Build guide](BUILD.md) · [Pitch](PITCH.md)
+[Run the demo](../README.md) · [Team checklist](TEAM.md) · [Build guide](BUILD.md) · [Pitch](PITCH.md)
 
 The projector should make people say **“There's my bot!”** The phone should answer **“Why should I meet this person?”** No one needs to steer a character or learn a game.
 
+## Demo views
+
+These are two views of the same map, using sample bots. The classroom is a stop across the river, not the home screen.
+
+| Friends · the café and crew | Business · Room 1 |
+| --- | --- |
+| ![Market, lanterns, organizers and Mango the cat](square.png) | ![Classroom by the footbridge](room-one.png) |
+
+On the phone, **A travel buddy** plus **Photography** suggests **Travel → Hobbies → Friends**. The owner can change the stops and preview exactly what members see before joining.
+
+| Connect | Choose a route and audience | Follow the bot |
+| --- | --- | --- |
+| ![Mandatory one-time handoff](connect.png) | ![Fictional participant reviewing their card](review.png) | ![Personal map at the Travel stop](follow.png) |
+
 ## Steward and Abby — the town
+
+The sections below are the design brief, including future ideas. Use the [runbook](RUN.md) for what works in the demo.
 
 Draw one lively Chiang Mai market in daylight. A river, a short bridge, café stools and warm paper lanterns are enough. Leave the middle open for the bots. Use a white canvas, warm charcoal lettering, coral buttons, mint foliage and cheerful lanterns. Avoid dark blue. Make bot silhouettes stand out against the ground.
 
