@@ -22,8 +22,7 @@ const welcome = banner(
   '#fffdf7 #332825 #ff9353',
   'What did your bot figure out today that surprised you?',
 )
-export const streets = [
-  [
+export const banners = [
     welcome,
     banner(
       'Exa',
@@ -74,9 +73,7 @@ export const streets = [
       '#292728 #fffaf0 #b7aba6',
       'Which part of your build took the most debugging?',
     ),
-  ],
-  [
-    welcome,
+
     banner(
       'Nomad Summit',
       'Nomad|Summit',
@@ -126,9 +123,7 @@ export const streets = [
       '#ecf8ff #255b85 #68beee',
       'What local problem would you tackle with a team?',
     ),
-  ],
-  [
-    welcome,
+
     banner(
       '9 Siblings',
       '9 Siblings',
@@ -178,5 +173,4 @@ export const streets = [
       '#ecf8fe #205273 #62bbde',
       'What part of your project would you always keep human?',
     ),
-  ],
 ]

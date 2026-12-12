@@ -1,4 +1,4 @@
-import type { Card } from '../shared/event'
+import { defaultSharing, type Card } from '../shared/event'
 
 function key() {
   let value = localStorage.getItem('mingle-session')
@@ -28,12 +28,17 @@ export const errorText = (error: unknown) =>
 export const blank: Card = {
   alias: '',
   kind: 0,
+  area: 'friends',
   goal: '',
   topics: [],
   time: '',
   mode: '',
   link: '',
   project: false,
+  showName: false,
+  sharing: defaultSharing,
+  roam: true,
+  route: [],
   offer: '',
   ask: '',
   spark: '',

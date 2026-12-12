@@ -84,8 +84,7 @@ a,
 .actions,
 .person,
 .tags,
-.address,
-.badge {
+.address {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -107,8 +106,7 @@ svg {
   outline-offset: 3px;
 }
 nav,
-.intro,
-.strip {
+.intro {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -206,85 +204,16 @@ nav a,
 .map {
   position: relative;
   aspect-ratio: 1200/760;
+  min-height: 225px;
   flex: 1 0 auto;
   isolation: isolate;
 }
-.map > img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  border-radius: 27px 27px 0 0;
-  object-fit: cover;
-  z-index: -1;
-}
-.badge {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  background: #fffffff5;
-  color: #53362d;
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 7px 14px;
-  border: 1px solid #fff3;
-  border-radius: 40px;
-}
-.badge svg {
-  color: #dc6329;
-}
-.resident {
-  width: 8.3%;
-  max-width: 96px;
-  position: absolute;
-  transform: translate(-50%, -50%);
-  flex-direction: column;
-  gap: 0;
-  min-height: 0;
-}
 .bot {
+  display: block;
   width: 100%;
   height: auto;
-  display: block;
-  border-radius: 50%;
-}
-.resident .bot {
-  box-shadow:
-    0 6px 0 #653a2c2b,
-    0 0 0 3px white;
-  background: white;
-}
-.resident span {
-  max-width: 145%;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  background: white;
-  color: #3a3131;
-  font-size: clamp(0.72rem, 1vw, 1rem);
-  border-radius: 20px;
-  padding: 1px 9px;
-  margin-top: -2%;
-  box-shadow: 0 2px 4px #23122842;
-  z-index: 1;
-  white-space: nowrap;
-}
-.resident:hover,
-.resident:focus-visible,
-.resident[aria-pressed='true'] {
-  z-index: 2;
-  transform: translate(-50%, -50%) scale(1.09);
-}
-.resident[aria-pressed='true'] span {
-  background: var(--amber);
-  color: var(--ink);
 }
 
-.strip {
-  padding: 10px 24px;
-  min-height: 64px;
-  color: #746563;
-  font-size: 0.92rem;
-}
 .count {
   font-weight: 800;
   color: #473433;
@@ -446,7 +375,6 @@ legend {
 .avatars button {
   border-radius: 18px;
   aspect-ratio: 1/1;
-  background: #f8f6f5;
   border: 2px solid transparent;
   padding: 3px;
 }
@@ -454,7 +382,6 @@ legend {
   width: 80%;
 }
 .avatars button[aria-pressed='true'] {
-  background: #fff1d3;
   border-color: #da452a;
 }
 input,
@@ -609,12 +536,6 @@ summary {
   .code {
     width: min(85%, 200px);
   }
-  .map > img {
-    object-fit: fill;
-  }
-  .resident {
-    width: 9%;
-  }
 }
 @media (max-width: 900px) {
   .layout {
@@ -631,9 +552,6 @@ summary {
   }
   .code {
     width: 220px;
-  }
-  .resident {
-    width: 10%;
   }
   .intro {
     margin-top: 20px;
@@ -658,29 +576,11 @@ summary {
   .outline {
     display: none;
   }
-  .back,
-  .strip {
+  .back {
     font-size: 0.83rem;
-  }
-  .badge {
-    top: 8px;
-    left: 8px;
-    font-size: 0.72rem;
-    padding: 4px 10px;
   }
   .sheet {
     margin-top: 16px;
-  }
-  .strip {
-    padding: 8px 12px;
-    min-height: 50px;
-    flex-wrap: wrap;
-  }
-  .resident {
-    width: 11%;
-  }
-  .resident span {
-    display: none;
   }
   .avatars {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -741,8 +641,6 @@ summary {
 .lineup .bot {
   width: 22%;
   max-width: 100px;
-  box-shadow: 0 7px 0 #5e2d1720;
-  border: 4px solid white;
 }
 .lineup .bot:nth-child(2) {
   width: 27%;
@@ -776,7 +674,7 @@ summary {
   font: 14px/1.5 monospace;
   margin-bottom: 12px;
 }
-.sheet section .soft {
+.sheet section:not(.stage) .soft {
   width: 100%;
   margin: 10px 0;
 }
@@ -795,10 +693,6 @@ summary {
   }
   .intro h1 {
     font-size: 2.4rem;
-  }
-  .strip {
-    min-height: 48px;
-    padding-block: 4px;
   }
   .ticket {
     gap: 5px;
@@ -820,9 +714,6 @@ summary {
     aspect-ratio: auto;
     min-height: 425px;
   }
-  .map > img {
-    object-fit: fill;
-  }
   .stage {
     min-height: calc(100svh - 186px);
   }
@@ -835,20 +726,8 @@ summary {
   .stage {
     min-height: min(68vh, 750px);
   }
-  .map > img {
-    object-fit: fill;
-  }
 }
 
-/* The accessible full name is also available by selecting the avatar. */
-.sr-only {
-  contain: paint;
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 @media (max-width: 360px) {
   .quiet {
     font-size: 0.88rem;

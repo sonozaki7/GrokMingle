@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import {
-  ChevronRight,
   Flag,
   X,
   type LucideIcon,
@@ -22,7 +21,9 @@ import {
   Flower,
   HeartHandshake,
 } from 'lucide-react'
-import { streets, type Banner } from './banners'
+import { banners, type Banner } from './banners'
+import { box } from './world'
+import Bot from './Bot'
 import './market.css'
 
 const marks: Record<string, LucideIcon> = {
@@ -46,24 +47,39 @@ const marks: Record<string, LucideIcon> = {
 }
 
 const hosts = [
-  { name: 'Tibor', x: 26, y: 41, hint: 'Spot the “Tee” badge and the laptop.' },
-  { name: 'Marie', x: 42, y: 34, hint: 'Camera ready. Time for a team photo!' },
-  { name: 'Alex', x: 58, y: 34, hint: 'Look for the tiny red heart on his white polo.' },
-  { name: 'Cliffton', x: 74, y: 41, hint: 'Green sweatshirt, notebook tucked under one arm.' },
+  { name: 'Tibor', x: 444, y: 234, hint: 'Spot the “Tee” badge and the laptop.' },
+  { name: 'Marie', x: 550, y: 213, hint: 'Camera ready. Time for a team photo!' },
+  { name: 'Alex', x: 650, y: 213, hint: 'Look for the tiny red heart on his white polo.' },
+  { name: 'Cliffton', x: 756, y: 234, hint: 'Green sweatshirt, notebook tucked under one arm.' },
 ]
 type Host = (typeof hosts)[number]
+// One permanent stand per sponsor, distributed across both riverbanks.
 const stands = [
-  [17, 50],
-  [7, 57],
-  [83, 50],
-  [93, 57],
-  [8, 81],
-  [18, 74],
-  [82, 74],
-  [92, 81],
+  [288, 243],
+  [400, 293],
+  [800, 293],
+  [431, 389],
+  [769, 389],
+  [53, 230],
+  [36, 383],
+  [299, 380],
+  [905, 242],
+  [1157, 242],
+  [902, 380],
+  [1161, 380],
+  [456, 547],
+  [552, 547],
+  [648, 547],
+  [744, 547],
+  [427, 627],
+  [506, 627],
+  [585, 627],
+  [664, 627],
+  [743, 627],
+  [900, 586],
 ]
 
-function Poster({ item }: { item: Banner }) {
+export function Poster({ item }: { item: Banner }) {
   const { paper, ink, accent, lines, name } = item
   const Mark = marks[name] ?? Flag
   const welcome = name === 'Grok Bot'
@@ -88,15 +104,7 @@ function Poster({ item }: { item: Banner }) {
             [2, 13, 98],
             [5, 41, 112],
           ].map(([kind, x, y]) => (
-            <image
-              key={kind}
-              href={'/grok-bot/icon-' + kind + '.png'}
-              x={x}
-              y={y}
-              style={{ mixBlendMode: 'multiply' }}
-              width="26"
-              height="26"
-            />
+            <Bot key={kind} kind={kind} x={x} y={y} />
           ))}
         </>
       ) : (
@@ -156,7 +164,6 @@ function Poster({ item }: { item: Banner }) {
 
 export default function Market() {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [street, setStreet] = useState(0)
   const [detail, setDetail] = useState<Host | Banner>()
   const [found, setFound] = useState<string[]>([])
   function show(item: Host | Banner) {
@@ -166,25 +173,13 @@ export default function Market() {
   }
   return (
     <>
-      <button
-        type="button"
-        className="switch-street"
-        aria-label="Show next set of banners"
-        onClick={() => setStreet((street + 1) % streets.length)}
-      >
-        <Flag size={14} />
-        <span aria-live="polite">
-          Banners {street + 1}/{streets.length}
-        </span>
-        <ChevronRight size={15} />
-      </button>
-      {streets[street].map((item, i) => (
+      {banners.map((item, i) => (
         <button
           key={item.name}
           className="stand"
           aria-label={item.name + ' banner'}
           aria-haspopup="dialog"
-          style={{ left: stands[i][0] + '%', top: stands[i][1] + '%' }}
+          style={box(stands[i][0], stands[i][1], 43, 82)}
           onClick={() => show(item)}
         >
           <Poster item={item} />
@@ -196,7 +191,7 @@ export default function Market() {
           className="organizer"
           aria-label={'Meet ' + host.name}
           aria-haspopup="dialog"
-          style={{ left: host.x + '%', top: host.y + '%' }}
+          style={box(host.x, host.y, 65, 84)}
           onClick={() => show(host)}
         >
           <span className="npc-name">{host.name}</span>
@@ -223,7 +218,11 @@ export default function Market() {
                 </div>
                 <div className="souvenir">
                   {(found.length === hosts.length ? hosts : [detail]).map((h) => (
-                    <img key={h.name} src={'/town/' + h.name.toLowerCase() + '.webp'} alt={h.name} />
+                    <img
+                      key={h.name}
+                      src={'/town/' + h.name.toLowerCase() + '.webp'}
+                      alt={h.name}
+                    />
                   ))}
                 </div>
                 <h2 id="discovery-name">You found {detail.name}!</h2>

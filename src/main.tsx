@@ -3,55 +3,28 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   MapPin,
   Maximize2,
   Minimize2,
-  Sun,
-  UsersRound,
   Radio,
   Sparkles,
   QrCode,
   Download,
-  X,
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/nunito'
 import './style.css'
-import Bot from './Bot'
-import Market from './Market'
+import TownMap from './TownMap'
 import { Join, Details } from './Join'
 import { BotReply, Connect } from './Connect'
-import { event, type Room } from '../shared/event'
+import { areas, event, type Area, type Room } from '../shared/event'
 import { api, errorText } from './api'
 
-const demo = ['Bean', 'Pip', 'Boba', 'Ziggy', 'Mochi', 'Rio'].map((alias, kind) => ({
-  id: 'sample' + kind,
-  alias,
-  kind,
-}))
-const spots = [
-  [36.5, 57],
-  [50, 56],
-  [63.5, 57],
-  [30, 77],
-  [47, 76],
-  [67, 77],
-]
-
 function Town({ room }: { room: Room }) {
-  const [page, setPage] = useState(0)
-  const [selected, setSelected] = useState('')
   const [full, setFull] = useState(false)
   const [copied, setCopied] = useState(false)
   const code = useRef<HTMLDivElement>(null)
-  const preview = room.total === 0
-  const visitors = preview ? demo : room.visitors
-  const pages = Math.max(1, Math.ceil(visitors.length / 6))
-  const current = Math.min(page, pages - 1)
-  const chosen = visitors.find((v) => v.id === selected)
   const local = /^http:\/\/(localhost|127\.0\.0\.1):/.test(room.joinUrl)
   useEffect(() => {
     const update = () => setFull(!!document.fullscreenElement)
@@ -95,88 +68,13 @@ function Town({ room }: { room: Room }) {
         )}
       </header>
       <div className="layout">
-        <section className="stage" aria-label="Chiang Mai market">
-          <div className="map">
-            <img
-              src="/town/square.webp"
-              alt="Pixel art Chiang Mai market with a red brick gate, cafés and a canal"
-            />
-            <span className="badge">
-              <Sun size={16} /> {preview ? 'Preview · sample bots' : 'Market square'}
-            </span>
-            <Market />
-            {visitors.slice(current * 6, current * 6 + 6).map(({ alias, id, kind }, i) => (
-              <button
-                type="button"
-                className="resident"
-                key={id}
-                style={{ left: spots[i][0] + '%', top: spots[i][1] + '%' }}
-                aria-label={alias}
-                aria-pressed={selected === id}
-                onClick={() => setSelected(selected === id ? '' : id)}
-              >
-                <Bot kind={kind} />
-                <span>
-                  {Array.from(alias).length > 9 ? Array.from(alias).slice(0, 8).join('') + '…' : alias}
-                </span>
-              </button>
-            ))}
-          </div>
-          <p className="sr-only">
-            {preview ? 'Sample bots' : 'Visible in town'}:{' '}
-            {visitors.map((v) => v.alias).join(', ') || 'Nobody yet'}
-          </p>
-          <div className="strip">
-            {chosen ? (
-              <>
-                <div>
-                  <b>{chosen.alias}</b> · {event.bots[chosen.kind]} {preview ? 'sample' : ''} bot
-                </div>
-                <button className="icon" aria-label="Dismiss" onClick={() => setSelected('')}>
-                  <X />
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="count">
-                  <UsersRound size={20} />
-                  {room.total} joined
-                </div>
-                {pages > 1 ? (
-                  <div className="row">
-                    <button
-                      className="icon"
-                      aria-label="Previous visitors"
-                      disabled={!current}
-                      onClick={() => setPage(current - 1)}
-                    >
-                      <ChevronLeft />
-                    </button>
-                    {current + 1}/{pages}
-                    <button
-                      className="icon"
-                      aria-label="Next visitors"
-                      disabled={current >= pages - 1}
-                      onClick={() => setPage(current + 1)}
-                    >
-                      <ChevronRight />
-                    </button>
-                  </div>
-                ) : (
-                  <span>
-                    {preview ? 'Be the first to join' : room.visitors.length + ' visible in the square'}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-        </section>
+        <TownMap room={room} />
         <aside className="ticket">
           <div className="eyebrow">
             <QrCode size={17} /> Afterparty pass
           </div>
           <h2>Bring your bot</h2>
-          <p>Scan to connect Grok Bot and meet other builders.</p>
+          <p>Connect Grok Bot, choose your stops and meet people along the way.</p>
           <div className="code" ref={code}>
             <QRCodeSVG
               title="Join the Chiang Mai room"
@@ -239,6 +137,19 @@ function Directory({
 }) {
   const [confirm, setConfirm] = useState(false)
   const [issue, setIssue] = useState('')
+  const [moving, setMoving] = useState(false)
+  async function visit(area: Area, roam = false) {
+    setMoving(true)
+    try {
+      await api('visit', { area, roam })
+      setIssue('')
+      await editRefresh()
+    } catch (e) {
+      setIssue(errorText(e))
+    } finally {
+      setMoving(false)
+    }
+  }
   async function hello(target: string, want: boolean) {
     try {
       await api('hello', { target, want })
@@ -250,18 +161,71 @@ function Directory({
   }
   const me = room.me!
   const sorted = room.others
-    .map((c) => ({ c, common: c.topics.filter((t) => me.topics.includes(t)) }))
-    .sort((a, b) => b.common.length - a.common.length)
+    .map((c) => {
+      // Only the current person's browser can use their private preferences.
+      // Never match on data that the other person has not shared with them.
+      const common = (c.topics ?? []).filter((t) => me.topics.includes(t))
+      const here = c.area === me.area
+      const sameGoal = c.goal === me.goal
+      const score = Number(here) * 4 + common.length * 2 + Number(sameGoal)
+      return { c, common, here, sameGoal, score }
+    })
+    .sort((a, b) => Number(!!b.c.meeting) - Number(!!a.c.meeting) || b.score - a.score)
   return (
-    <main className="sheet">
+    <main className="sheet directory">
       <div className="eyebrow">
         <Sparkles size={16} /> You're in · {room.total} joined
       </div>
-      <h1>Meet the room</h1>
+      <h1>Meet the town</h1>
+      <TownMap room={room} personal />
+      <div className="visit">
+        <p aria-live="polite">
+          <strong>
+            {me.roam ? 'Exploring' : 'Staying in'} {areas[me.area]}
+          </strong>
+          {me.roam &&
+            ' · Next: ' + areas[me.route[(me.route.indexOf(me.area) + 1) % me.route.length]]}
+        </p>
+        <p>
+          {me.project
+            ? me.showName
+              ? 'Your nickname, bot and location are public.'
+              : 'Your bot and location are public without your nickname.'
+            : 'Only you see your bot on this map.'}
+        </p>
+        {me.route.length > 1 && (
+          <>
+            <div className="row">
+              <button className="soft" disabled={moving} onClick={() => visit(me.area, !me.roam)}>
+                {me.roam ? 'Stay here' : 'Resume route'}
+              </button>
+            </div>
+            <fieldset>
+              <legend>Stop at a different place</legend>
+              <div className="row">
+                {me.route
+                  .filter((area) => area !== me.area)
+                  .map((area) => (
+                    <button
+                      key={area}
+                      className="chip"
+                      disabled={moving}
+                      onClick={() => visit(area)}
+                    >
+                      {areas[area]}
+                    </button>
+                  ))}
+              </div>
+            </fieldset>
+          </>
+        )}
+      </div>
+      {issue && <p role="alert">{issue}</p>}
       <details>
         <summary>Your card · {me.alias}</summary>
         <Details card={me} />
-        <p>{me.project ? 'Nickname and bot visible in town.' : 'Hidden from the public town screen.'}</p>
+        <p>Route: {me.route.map((a) => areas[a]).join(' → ')}</p>
+        <p>This is your private view. Edit your card to review who sees each answer.</p>
       </details>
       <div className="row">
         <button className="soft" onClick={edit}>
@@ -276,15 +240,25 @@ function Directory({
           Remove my card and leave
         </button>
       )}
-      <p>
+      <h2>People to meet</h2>
+      <p role="status">
         {sorted.length
-          ? 'Shared topics come first. Say hello privately. Only mutual hellos reveal profile links and a meeting code.'
-          : 'You’re first! Keep this page open. New cards appear here as people join.'}
+          ? 'Mutual hellos come first, then nearby people and shared interests. Only you decide who to say hello to.'
+          : 'You’re first! New cards appear here as people join.'}
       </p>
-      {issue && <p role="alert">{issue}</p>}
-      {sorted.map(({ c, common }) => (
+      {sorted.map(({ c, common, here, sameGoal }) => (
         <section key={c.id}>
-          {common.length > 0 && <h3>Both into {common.join(' + ')}</h3>}
+          {(here || common.length > 0 || sameGoal) && (
+            <h3>
+              {[
+                here ? 'Also in ' + areas[me.area] : '',
+                common.length ? 'Both into ' + common.join(' + ') : '',
+                sameGoal ? 'Same goal' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </h3>
+          )}
           <Details card={c} />
           {c.meeting && (
             <p className="match" role="status">
@@ -297,9 +271,6 @@ function Directory({
           </button>
         </section>
       ))}
-      <a href="/">
-        View the town <ArrowRight size={16} />
-      </a>
     </main>
   )
 }

@@ -1,4 +1,5 @@
 import express from 'express'
+import { createServer as httpServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { Party, ownerKey } from './room'
 
@@ -71,6 +72,13 @@ app.post('/api/join', (req, res) => {
   if (error) return res.status(400).json({ error })
   res.json({ ok: true })
 })
+app.post('/api/visit', (req, res) => {
+  if (!party.visit(res.locals.key, req.body?.area, req.body?.roam))
+    return res
+      .status(400)
+      .json({ error: 'Choose a stop on your route. Edit your card to add one.' })
+  res.json({ ok: true })
+})
 app.post('/api/hello', (req, res) => {
   if (
     typeof req.body?.want !== 'boolean' ||
@@ -93,15 +101,19 @@ const fail: express.ErrorRequestHandler = (_err, _req, res, _next) => {
   res.status(400).json({ error: 'Invalid request.' })
 }
 app.use('/api', fail)
+const server = httpServer(app)
 if (dev) {
   const { createServer } = await import('vite')
-  const vite = await createServer({ server: { middlewareMode: true }, appType: 'spa' })
+  const vite = await createServer({
+    server: { middlewareMode: true, hmr: { server } },
+    appType: 'spa',
+  })
   app.use(vite.middlewares)
 } else {
   app.use(express.static('dist'))
   app.get(['/join', '/bot', '/town'], (_, res) => res.sendFile('index.html', { root: 'dist' }))
 }
-app.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
+server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
   console.log('Projector: ' + local + '   Join: ' + roomOrigin + '/join')
   if (!lan && !process.env.PUBLIC_ORIGIN)
     console.log('Local only. For phones on trusted Wi-Fi run npm run party.')

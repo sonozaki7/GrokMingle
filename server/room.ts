@@ -1,8 +1,31 @@
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import { event, type Room, type Member, type Draft } from '../shared/event'
+import {
+  areas,
+  event,
+  visibleCard,
+  type Area,
+  type Room,
+  type Member,
+  type Draft,
+} from '../shared/event'
 
 const detail = z.string().trim().min(3).max(160)
+const areaId = z.enum(Object.keys(areas) as [Area, ...Area[]])
+const audience = z.enum(['private', 'mutual', 'members'])
+const sharing = z
+  .object({
+    goal: audience,
+    topics: audience,
+    area: audience,
+    offer: audience,
+    ask: audience,
+    spark: audience,
+    time: audience,
+    mode: audience,
+    link: z.enum(['private', 'mutual']),
+  })
+  .strict()
 const draft = z.object({ offer: detail, ask: detail, spark: z.string().trim().max(120) }).strict()
 const profile = draft
   .extend({
@@ -20,6 +43,7 @@ const profile = draft
       .refine((t) => new Set(t).size === t.length),
     time: z.enum(event.times),
     mode: z.enum(event.modes),
+    area: areaId.default('friends'),
     link: z.union([
       z.literal(''),
       z
@@ -32,14 +56,34 @@ const profile = draft
         }),
     ]),
     project: z.boolean(),
+    showName: z.boolean().default(false),
+    sharing,
+    route: z
+      .array(areaId)
+      .min(1)
+      .max(Object.keys(areas).length)
+      .refine((stops) => new Set(stops).size === stops.length)
+      .optional(),
+    roam: z.boolean().default(false),
     consent: z.literal(true),
   })
   .strict()
 const id = () => randomBytes(16).toString('hex')
 export const ownerKey = z.string().regex(/^[a-f0-9]{48}$/)
 
+// Each owner approves the itinerary. Compute the current stop on the server,
+// even if the phone is asleep. No per-visitor timers or background messages.
+export const dwellMs = 24_000
+type Resident = { card: Member; until: number; started: number }
+
+function locationOf({ card, started }: Resident, now: number): Member {
+  if (!card.roam) return card
+  const index = Math.floor(Math.max(0, now - started) / dwellMs) % card.route.length
+  return { ...card, area: card.route[index] }
+}
+
 export class Party {
-  private members = new Map<string, { card: Member; until: number }>()
+  private members = new Map<string, Resident>()
   private hellos = new Map<string, Set<string>>()
   private pending = new Map<string, { code: string; until: number; draft?: Draft }>()
 
@@ -47,15 +91,24 @@ export class Party {
     for (const [k, v] of this.members) if (v.until <= now) this.leave(k)
     for (const [k, v] of this.pending) if (v.until <= now) this.pending.delete(k)
   }
-  snapshot(key: string, joinUrl: string, publicBotUrl: string): Room {
-    const me = this.members.get(key)?.card ?? null
-    const cards = Array.from(this.members.values(), (m) => m.card)
+  snapshot(key: string, joinUrl: string, publicBotUrl: string, now = Date.now()): Room {
+    this.expire(now)
+    const resident = this.members.get(key)
+    const me = resident ? locationOf(resident, now) : null
+    const cards = Array.from(this.members.values(), (m) => locationOf(m, now))
     return {
       me,
       total: cards.length,
       joinUrl,
       publicBotUrl,
-      visitors: cards.filter((c) => c.project).map(({ id, alias, kind }) => ({ id, alias, kind })),
+      visitors: cards
+        .filter((c) => c.project)
+        .map(({ mapId, alias, showName, kind, area }) => ({
+          id: mapId,
+          alias: showName ? alias : '',
+          kind,
+          area,
+        })),
       paired: !!me || !!this.check(key),
       firstDraft: this.check(key),
       others: me
@@ -71,7 +124,7 @@ export class Party {
                     .join('-')
                     .toUpperCase()
                 : ''
-              return { ...c, link: mutual ? c.link : '', invited, meeting }
+              return { id: c.id, ...visibleCard(c, !!mutual), invited, meeting }
             })
         : [],
     }
@@ -106,11 +159,42 @@ export class Party {
       )
     )
       return 'That nickname is in use. Try a different one.'
+    const route = data.route ?? [data.area]
+    if (!route.includes(data.area)) return 'Choose a starting point on your route.'
     if (prior) this.clearHellos(prior.card.id)
-    const card = { ...data, id: prior?.card.id ?? id() }
-    this.members.set(key, { card, until: Date.now() + 8 * 60 * 60 * 1000 })
+    const roam = data.roam && route.length > 1
+    // Keep public followers through a private edit, but never link an anonymous
+    // marker to an earlier named one, even across an opt-out and re-entry.
+    const showName = data.project && data.showName
+    const samePin =
+      prior &&
+      prior.card.project === data.project &&
+      prior.card.showName === showName &&
+      (!showName || prior.card.alias === data.alias)
+    const card = {
+      ...data,
+      showName,
+      route,
+      roam,
+      id: prior?.card.id ?? id(),
+      mapId: samePin ? prior.card.mapId : id(),
+    }
+    const now = Date.now()
+    const started = now - route.indexOf(card.area) * dwellMs
+    this.members.set(key, { card, started, until: now + 8 * 60 * 60 * 1000 })
     this.pending.delete(key)
     return null
+  }
+  visit(key: string, area: unknown, roam: unknown = false) {
+    const member = this.members.get(key)
+    const next = areaId.safeParse(area)
+    if (!member || !next.success || typeof roam !== 'boolean') return false
+    const route = member.card.route
+    const index = route.indexOf(next.data)
+    if (index < 0 || (roam && route.length < 2)) return false
+    member.card = { ...member.card, area: next.data, roam }
+    member.started = Date.now() - index * dwellMs
+    return true
   }
   private clearHellos(id: string) {
     this.hellos.delete(id)
