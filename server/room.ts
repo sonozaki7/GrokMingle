@@ -6,15 +6,21 @@ import { isConfigured as isElevenLabsConfigured } from './elevenlabs'
 
 const detail = z.string().trim().min(3).max(160)
 const draft = z.object({ offer: detail, ask: detail, spark: z.string().trim().max(120) }).strict()
+const profileSourceSchema = z.object({
+  platform: z.enum(['linkedin', 'x', 'instagram', 'web']),
+  url: z.string().max(500),
+  matched: z.boolean(),
+})
+
 const projectHighlightsSchema = z
   .object({
     title: z.string().max(200),
     facts: z.array(z.string().max(300)).max(5),
-    sourceUrl: z.string().max(500).url(),
+    sourceUrl: z.string().max(500),
+    sources: z.array(profileSourceSchema).max(4).optional(),
     conversationStarter: z.string().max(300),
     fetchedAt: z.number(),
   })
-  .strict()
   .nullable()
 
 const profile = draft

@@ -29,10 +29,19 @@ export const event = {
   ],
 } as const
 
+export type SocialPlatform = 'linkedin' | 'x' | 'instagram' | 'web'
+
+export interface ProfileSource {
+  platform: SocialPlatform
+  url: string
+  matched: boolean
+}
+
 export interface ProjectHighlights {
   title: string
   facts: string[]
   sourceUrl: string
+  sources?: ProfileSource[]
   conversationStarter: string
   fetchedAt: number
 }

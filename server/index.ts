@@ -1,7 +1,7 @@
 import express from 'express'
 import { networkInterfaces } from 'node:os'
 import { Party, ownerKey } from './room'
-import { fetchHighlights, isConfigured as isExaConfigured } from './exa'
+import { fetchMultipleHighlights, isConfigured as isExaConfigured } from './exa'
 import {
   textToSpeech,
   speechToText,
@@ -104,11 +104,17 @@ app.get('/api/capabilities', (_, res) => {
 })
 
 app.post('/api/exa/enrich', async (req, res) => {
+  const urls = req.body?.urls
   const url = req.body?.url
-  if (typeof url !== 'string' || !url.trim()) {
-    return res.status(400).json({ error: 'URL is required.' })
+  
+  if (!urls && (!url || typeof url !== 'string' || !url.trim())) {
+    return res.status(400).json({ error: 'URL or URLs required.' })
   }
-  const result = await fetchHighlights(url)
+  if (urls && (!Array.isArray(urls) || urls.length === 0)) {
+    return res.status(400).json({ error: 'URLs must be a non-empty array.' })
+  }
+  
+  const result = await fetchMultipleHighlights({ urls, url })
   if (result.error) {
     return res.status(result.highlights ? 200 : 400).json(result)
   }

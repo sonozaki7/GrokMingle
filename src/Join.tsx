@@ -1,14 +1,67 @@
 import { useState, useRef, type FormEvent } from 'react'
-import { ArrowRight, Check, Dices, Eye, Link2, Sparkles, X, Mic, Loader2 } from 'lucide-react'
-import { event, type Card, type Room, type ProjectHighlights } from '../shared/event'
+import { ArrowRight, Check, Dices, Eye, Link2, Sparkles, X, Mic, Loader2, Briefcase, AtSign, Camera, Globe } from 'lucide-react'
+import { event, type Card, type Room, type ProjectHighlights, type ProfileSource } from '../shared/event'
 import Bot from './Bot'
 import { api, blank, errorText } from './api'
+
+const LinkedInIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+  </svg>
+)
+const XIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+  </svg>
+)
+const InstagramIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+  </svg>
+)
+
+interface SocialLinks {
+  linkedin: string
+  x: string
+  instagram: string
+  website: string
+}
 
 export function Avatar({ kind }: { kind: number }) {
   return (
     <div className="avatar">
       <Bot kind={kind} />
     </div>
+  )
+}
+
+function SourceBadge({ source }: { source: ProfileSource }) {
+  const icons = {
+    linkedin: <LinkedInIcon />,
+    x: <XIcon />,
+    instagram: <InstagramIcon />,
+    web: <Globe size={14} />,
+  }
+  const labels = {
+    linkedin: 'LinkedIn',
+    x: 'X',
+    instagram: 'Instagram',
+    web: 'Website',
+  }
+  return (
+    <a
+      href={source.url}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className={`source-badge ${source.matched ? 'matched' : 'unavailable'}`}
+      title={source.matched ? labels[source.platform] : `${labels[source.platform]} (unavailable)`}
+    >
+      {icons[source.platform]}
+      <span>{labels[source.platform]}</span>
+      {!source.matched && <span className="badge-status">·</span>}
+    </a>
   )
 }
 
@@ -23,7 +76,7 @@ function HighlightsPreview({
     <div className="highlights-preview">
       <div className="highlights-header">
         <Sparkles size={16} />
-        <span>Project preview</span>
+        <span>Profile preview</span>
         <button type="button" className="icon" aria-label="Remove highlights" onClick={onClear}>
           <X size={16} />
         </button>
@@ -38,17 +91,16 @@ function HighlightsPreview({
       )}
       {highlights.conversationStarter && (
         <p className="highlights-starter">
-          <strong>Conversation starter:</strong> {highlights.conversationStarter}
+          <strong>Try asking:</strong> {highlights.conversationStarter}
         </p>
       )}
-      <p className="highlights-source">
-        Source:{' '}
-        <a href={highlights.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">
-          {highlights.sourceUrl.length > 50
-            ? highlights.sourceUrl.slice(0, 47) + '...'
-            : highlights.sourceUrl}
-        </a>
-      </p>
+      {highlights.sources && highlights.sources.length > 0 && (
+        <div className="highlights-sources">
+          {highlights.sources.map((source, i) => (
+            <SourceBadge key={i} source={source} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -137,6 +189,12 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
   const [enrichError, setEnrichError] = useState('')
   const [recording, setRecording] = useState(false)
   const [transcribing, setTranscribing] = useState(false)
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>({
+    linkedin: '',
+    x: '',
+    instagram: '',
+    website: form.link || '',
+  })
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
 
@@ -146,19 +204,52 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
     setError('')
   }
 
+  function updateSocialLink(platform: keyof SocialLinks, value: string) {
+    setSocialLinks((prev) => ({ ...prev, [platform]: value.trim() }))
+    patch({ projectHighlights: null })
+    setEnrichError('')
+  }
+
+  function getFilledUrls(): string[] {
+    const urls: string[] = []
+    if (socialLinks.linkedin) urls.push(normalizeProfileUrl(socialLinks.linkedin, 'linkedin'))
+    if (socialLinks.x) urls.push(normalizeProfileUrl(socialLinks.x, 'x'))
+    if (socialLinks.instagram) urls.push(normalizeProfileUrl(socialLinks.instagram, 'instagram'))
+    if (socialLinks.website) urls.push(socialLinks.website)
+    return urls.filter(Boolean)
+  }
+
+  function normalizeProfileUrl(input: string, platform: 'linkedin' | 'x' | 'instagram'): string {
+    const trimmed = input.trim()
+    if (!trimmed) return ''
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed
+    if (trimmed.startsWith('@')) {
+      const handle = trimmed.slice(1)
+      if (platform === 'linkedin') return `https://linkedin.com/in/${handle}`
+      if (platform === 'x') return `https://x.com/${handle}`
+      if (platform === 'instagram') return `https://instagram.com/${handle}/`
+    }
+    if (platform === 'linkedin') return `https://linkedin.com/in/${trimmed}`
+    if (platform === 'x') return `https://x.com/${trimmed}`
+    if (platform === 'instagram') return `https://instagram.com/${trimmed}/`
+    return trimmed
+  }
+
   async function enrichWithExa() {
-    if (!form.link || enriching) return
+    const urls = getFilledUrls()
+    if (urls.length === 0 || enriching) return
     setEnriching(true)
     setEnrichError('')
     try {
       const result = await api<{ highlights: ProjectHighlights | null; error: string | null }>(
         'exa/enrich',
-        { url: form.link }
+        { urls }
       )
       if (result.error) {
         setEnrichError(result.error)
       } else if (result.highlights) {
-        patch({ projectHighlights: result.highlights })
+        const primaryUrl = urls[0] || ''
+        patch({ projectHighlights: result.highlights, link: primaryUrl })
       }
     } catch (err) {
       setEnrichError(errorText(err))
@@ -413,34 +504,64 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
               value={[form.mode]}
               pick={(mode) => patch({ mode })}
             />
-            <label>
-              <Link2 size={16} /> Public project link <small>Optional</small>
-              <input
-                type="url"
-                placeholder="https://…  GitHub, Devpost, portfolio or any public site"
-                maxLength={250}
-                value={form.link}
-                onChange={(e) => {
-                  patch({ link: e.target.value.trim(), projectHighlights: null })
-                  setEnrichError('')
-                }}
-              />
-            </label>
-            {room.capabilities.exaConfigured && form.link && !form.projectHighlights && (
+            <fieldset className="social-links">
+              <legend><Link2 size={16} /> Connect your profiles <small>Optional</small></legend>
+              <label className="social-input">
+                <span className="social-icon"><LinkedInIcon /></span>
+                <input
+                  type="text"
+                  placeholder="linkedin.com/in/handle or @handle"
+                  maxLength={150}
+                  value={socialLinks.linkedin}
+                  onChange={(e) => updateSocialLink('linkedin', e.target.value)}
+                />
+              </label>
+              <label className="social-input">
+                <span className="social-icon"><XIcon /></span>
+                <input
+                  type="text"
+                  placeholder="x.com/handle or @handle"
+                  maxLength={150}
+                  value={socialLinks.x}
+                  onChange={(e) => updateSocialLink('x', e.target.value)}
+                />
+              </label>
+              <label className="social-input">
+                <span className="social-icon"><InstagramIcon /></span>
+                <input
+                  type="text"
+                  placeholder="instagram.com/handle or @handle"
+                  maxLength={150}
+                  value={socialLinks.instagram}
+                  onChange={(e) => updateSocialLink('instagram', e.target.value)}
+                />
+              </label>
+              <label className="social-input">
+                <span className="social-icon"><Globe size={16} /></span>
+                <input
+                  type="url"
+                  placeholder="https://… portfolio, GitHub, or any site"
+                  maxLength={250}
+                  value={socialLinks.website}
+                  onChange={(e) => updateSocialLink('website', e.target.value)}
+                />
+              </label>
+            </fieldset>
+            {room.capabilities.exaConfigured && getFilledUrls().length > 0 && !form.projectHighlights && (
               <div className="enrich-row">
                 <button
                   type="button"
                   className="soft"
-                  disabled={enriching || !form.link}
+                  disabled={enriching || getFilledUrls().length === 0}
                   onClick={enrichWithExa}
                 >
                   {enriching ? (
                     <>
-                      <Loader2 size={16} className="spin" /> Fetching…
+                      <Loader2 size={16} className="spin" /> Fetching profiles…
                     </>
                   ) : (
                     <>
-                      <Sparkles size={16} /> Preview project highlights
+                      <Sparkles size={16} /> Preview profile highlights
                     </>
                   )}
                 </button>
@@ -455,19 +576,26 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
             )}
             <p className="hint">
               {form.projectHighlights
-                ? 'These highlights will appear on your card for mutual connections.'
-                : 'Your link is shared only after you both say hello.'}
+                ? 'This preview will appear on your card for mutual connections.'
+                : 'Links are shared only after you both say hello.'}
             </p>
           </>
         )}
         {step === 2 && (
           <>
-            <p>Room members can read this card. Your link stays hidden until you both say hello.</p>
+            <p>Room members can read this card. Your links stay hidden until you both say hello.</p>
             <Details card={{ ...form, link: '' }} />
-            {form.link && <p>Mutual connections only: {form.link}</p>}
+            {(socialLinks.linkedin || socialLinks.x || socialLinks.instagram || socialLinks.website) && (
+              <p className="mutual-links">
+                <strong>Mutual connections see:</strong>{' '}
+                {[socialLinks.linkedin && 'LinkedIn', socialLinks.x && 'X', socialLinks.instagram && 'Instagram', socialLinks.website && 'Website']
+                  .filter(Boolean)
+                  .join(', ')}
+              </p>
+            )}
             {form.projectHighlights && (
               <>
-                <p><strong>Project highlights (visible to mutual connections):</strong></p>
+                <p><strong>Profile highlights (visible to mutual connections):</strong></p>
                 <HighlightsPreview
                   highlights={form.projectHighlights}
                   onClear={() => patch({ projectHighlights: null })}

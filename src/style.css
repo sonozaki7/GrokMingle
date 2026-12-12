@@ -975,3 +975,76 @@ summary {
 .listen-btn {
   width: 100%;
 }
+
+/* Social links inputs */
+.social-links {
+  margin-top: 16px;
+}
+.social-links legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.social-input {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-top: 8px;
+}
+.social-input .social-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 48px;
+  background: #f4f0ee;
+  border: 1px solid #d4c7c3;
+  border-right: none;
+  border-radius: 12px 0 0 12px;
+  color: #6a5a57;
+}
+.social-input input {
+  flex: 1;
+  margin: 0;
+  border-radius: 0 12px 12px 0;
+}
+
+/* Source badges */
+.highlights-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.source-badge.matched {
+  background: #e8f4ff;
+  color: #1a5a9c;
+  border: 1px solid #c4ddf5;
+}
+.source-badge.matched:hover {
+  background: #d4ebff;
+}
+.source-badge.unavailable {
+  background: #f4f0ee;
+  color: #8a7a76;
+  border: 1px solid #e0d8d4;
+  opacity: 0.7;
+}
+.source-badge .badge-status {
+  opacity: 0.5;
+}
+.mutual-links {
+  font-size: 0.9rem;
+  color: #625453;
+}
