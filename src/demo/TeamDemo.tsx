@@ -79,6 +79,7 @@ function Conversation({ scene }: { scene: Scene }) {
       kind: c.kind,
       area: c.id === first.id && step >= 0 ? destination : (c.home as Area),
     })),
+    capabilities: { exaConfigured: false, elevenLabsConfigured: false },
   }
 
   useEffect(() => {

@@ -268,7 +268,7 @@ test('isValidSpeaker returns false for invalid speakers', () => {
 test('getSpeakerVoiceId returns correct voice IDs for each speaker', () => {
   assert.equal(getSpeakerVoiceId('so'), 'bIHbv24MWmeRgasZH58o')
   assert.equal(getSpeakerVoiceId('abby'), 'cgSgspJ2msm6clMCkdW9')
-  assert.equal(getSpeakerVoiceId('ej'), 'SAz9YHcvj6GT2YYXdXww')
+  assert.equal(getSpeakerVoiceId('ej'), 'XrExE9yKIg1WjnnlVkGX')
   assert.equal(getSpeakerVoiceId('steward'), 'iP95p4xoKVk53GoZ742B')
 })
 
