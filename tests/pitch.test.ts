@@ -13,13 +13,29 @@ test('presentation clips map to unique cues and two alternating speakers per sce
   }
   const ids = new Set(cues.map((c) => c.id))
   assert.equal(ids.size, cues.length)
+  assert.equal(script.scenes.length, 3, 'should have exactly 3 scenes')
   for (const scene of script.scenes) {
     assert.equal(new Set(scene.turns.map((t) => t.speaker)).size, 2)
+    assert.equal(scene.turns.length, 4, 'each scene should have 4 turns')
+    assert.equal(typeof scene.matched, 'boolean', 'scene must have matched field')
     for (const [i, turn] of scene.turns.entries()) {
       assert.ok(names.has(turn.speaker))
       assert.match(turn.id, /^[a-z]+-\d\d$/)
       assert.notEqual(turn.speaker, scene.turns[i - 1]?.speaker)
-      assert.ok(turn.text.length > 0 && turn.text.length <= 130)
+      assert.ok(turn.text.length > 0 && turn.text.length <= 200)
+    }
+  }
+})
+
+test('no-match scenes have reason and detail, match scenes have meet/opener/code', () => {
+  for (const scene of script.scenes) {
+    if (scene.matched) {
+      assert.ok('meet' in scene && typeof scene.meet === 'string')
+      assert.ok('opener' in scene && typeof scene.opener === 'string')
+      assert.ok('code' in scene && typeof scene.code === 'string')
+    } else {
+      assert.ok('reason' in scene && typeof scene.reason === 'string')
+      assert.ok('detail' in scene && typeof scene.detail === 'string')
     }
   }
 })
@@ -42,5 +58,5 @@ test('the local media helper requires three distinct public links and rejects ba
   assert.throws(() => saveBrief('See https://example.org'))
   assert.throws(() => saveBrief(''))
   assert.throws(() => saveClip('../not-a-cue', Buffer.alloc(3000)))
-  assert.throws(() => saveClip('swap-01', Buffer.from('not audio')))
+  assert.throws(() => saveClip('vibe-01', Buffer.from('not audio')))
 })

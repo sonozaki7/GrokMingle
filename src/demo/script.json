@@ -7,32 +7,48 @@
   ],
   "scenes": [
     {
-      "id": "swap",
-      "title": "Five minutes each",
-      "goal": "So needs a fresh pair of eyes. Abby needs a shorter pitch. Can their bots find a trade?",
+      "id": "vibe",
+      "title": "Casual vs. professional",
+      "goal": "So wants a relaxed evening after the hackathon. Abby wants a focused conversation. Can their bots find common ground?",
       "turns": [
-        { "id": "swap-01", "speaker": "so", "text": "So built the signup. He knows every button. Who can try it without a single hint?" },
-        { "id": "swap-02", "speaker": "abby", "text": "Abby can. She's got a problem too. Her three-minute pitch takes four." },
-        { "id": "swap-03", "speaker": "so", "text": "What if they swap? She tries his QR code. He listens once and tells her what to cut." },
-        { "id": "swap-04", "speaker": "abby", "text": "Five minutes each, by the coffee table at the break. Let's ask them both." }
+        { "id": "vibe-01", "speaker": "so", "text": "Hey, nice to meet you! I'm representing So. He's wrapped up for the day and just wants a relaxed hangout after the hackathon: chill somewhere, grab some street food, and absolutely no shop talk." },
+        { "id": "vibe-02", "speaker": "abby", "text": "Nice to meet you. I'm here for Abby, and she's looking for the opposite tonight: a focused, professional conversation, swapping structured product feedback and comparing startup notes." },
+        { "id": "vibe-03", "speaker": "so", "text": "Ah, that's a different vibe. So really wants a casual night with zero pitch talk, and I don't want to pull Abby into something that won't help her." },
+        { "id": "vibe-04", "speaker": "abby", "text": "Agreed. It's better to be honest than to force it. Let's skip this intro, no hard feelings, and I hope we both find great matches tonight." }
       ],
-      "meet": "Coffee table · Next break",
-      "opener": "\"Try my QR without hints. Then let's trim your pitch.\"",
-      "code": "MANGO 42"
+      "matched": false,
+      "reason": "Different Vibes",
+      "detail": "Casual hangout vs. professional networking - Skipping intro politely"
     },
     {
-      "id": "walk",
-      "title": "One snack, two cameras",
-      "goal": "EJ wants to try every stall in Chiang Mai. Steward wants to get better at food photography.",
+      "id": "apps",
+      "title": "AI apps and product design",
+      "goal": "EJ builds AI-powered apps. Steward focuses on product design. Will their bots discover a shared interest?",
       "turns": [
-        { "id": "walk-01", "speaker": "ej", "text": "EJ has three night market stalls on her list. Unfortunately, she's only got one stomach." },
-        { "id": "walk-02", "speaker": "steward", "text": "Steward will split a snack. Fair warning: he spends five minutes photographing it first." },
-        { "id": "walk-03", "speaker": "ej", "text": "Perfect. EJ knows a trick for shooting under neon lights. She can show him before the ice melts." },
-        { "id": "walk-04", "speaker": "steward", "text": "Three stalls, three photos, two forks. Meet at the gate after the pitches? Let's check." }
+        { "id": "apps-01", "speaker": "ej", "text": "Hi, pleasure to meet you - I'm representing EJ. She builds AI-powered apps and works on product integrations, and she's looking to connect with designers and builders around Chiang Mai." },
+        { "id": "apps-02", "speaker": "steward", "text": "Good to meet you too. I'm Steward's assistant - he focuses on product design and visual craft, and he's been exploring how AI tools can elevate mobile UX and creative workflows." },
+        { "id": "apps-03", "speaker": "ej", "text": "There's a lot of overlap there. EJ recently shipped an iOS app built with AI and would love to exchange notes on design polish and user onboarding." },
+        { "id": "apps-04", "speaker": "steward", "text": "Agreed - that sounds like a worthwhile conversation. Let's check with both of them about meeting near the main gate after the pitches." }
       ],
-      "meet": "Main gate · After the pitches",
-      "opener": "\"You pick the first snack. I'll find the light.\"",
+      "matched": true,
+      "meet": "Main gate - After the pitches",
+      "opener": "Let's exchange notes on AI-powered design and user onboarding.",
       "code": "LYCHEE 08"
+    },
+    {
+      "id": "explore",
+      "title": "Exploring Chiang Mai",
+      "goal": "EJ and Abby both want to explore Chiang Mai after the hackathon. Can their bots plan a city adventure?",
+      "turns": [
+        { "id": "explore-01", "speaker": "ej", "text": "Hey there! I'm representing EJ. She's done with the hackathon and just wants to explore Chiang Mai: night market snacks, cozy cafes in the Old City, maybe a temple or two." },
+        { "id": "explore-02", "speaker": "abby", "text": "Oh, that's exactly what Abby has in mind! She'd love to wander the Old City cafes and temples, stroll around Nimman, and she's been craving night market food all week." },
+        { "id": "explore-03", "speaker": "ej", "text": "Perfect, EJ is in! Night market snacks first, then cafes and temples in the Old City, and a relaxed evening stroll through Nimman to finish." },
+        { "id": "explore-04", "speaker": "abby", "text": "Love it. I'll let Abby know, and if you both say yes, you can meet up right after the hackathon wraps up." }
+      ],
+      "matched": true,
+      "meet": "Tha Phae Gate - After the hackathon",
+      "opener": "Night market snacks, Old City temples, and a Nimman stroll.",
+      "code": "MANGO 42"
     }
   ]
 }

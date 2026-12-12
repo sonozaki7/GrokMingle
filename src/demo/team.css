@@ -101,6 +101,15 @@
   padding-top: 13px;
   border-top: 2px dashed #e3c392;
 }
+.meet-ticket.no-match {
+  background: #f5f3f1;
+}
+.meet-ticket.no-match h2 {
+  color: #756a63;
+}
+.meet-ticket.no-match p {
+  border-top-color: #d9d4cf;
+}
 .profile-brief,
 .decision {
   background: #edfaef;

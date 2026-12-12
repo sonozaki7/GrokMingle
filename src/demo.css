@@ -156,6 +156,15 @@
   color: #756a63;
 }
 
+.demo-panel .outcome .no-match {
+  color: #756a63;
+}
+
+.demo-panel .outcome .detail {
+  font-style: italic;
+  color: #a19891;
+}
+
 .demo-panel .controls {
   display: flex;
   align-items: center;
