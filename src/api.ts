@@ -87,4 +87,5 @@ export const blank: Card = {
   offer: '',
   ask: '',
   spark: '',
+  projectHighlights: null,
 }

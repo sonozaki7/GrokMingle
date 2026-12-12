@@ -10,6 +10,7 @@ import {
   Sparkles,
   QrCode,
   Download,
+  Users,
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/nunito'
@@ -21,6 +22,7 @@ import Encounter from './Encounter'
 import { Access, hosted } from './Access'
 import { Join, Details } from './Join'
 import { BotReply, Connect } from './Connect'
+import { DemoPlayer } from './Demo'
 import { areas, type Area, type Room } from '../shared/event'
 import { api, errorText, refreshRoom, watchRoom } from './api'
 
@@ -62,6 +64,7 @@ function Town({ room, refresh }: { room: Room; refresh: () => Promise<void> }) {
   const [tools, setTools] = useState(false)
   const [full, setFull] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
   const code = useRef<HTMLDivElement>(null)
   const local = /^http:\/\/(localhost|127\.0\.0\.1):/.test(room.joinUrl)
   useEffect(() => {
@@ -114,6 +117,14 @@ function Town({ room, refresh }: { room: Room; refresh: () => Promise<void> }) {
       )}
       {tools && (
         <div className="presenter-extras">
+          <a className="quiet" href="/?demo=team" target="_blank" rel="noreferrer">
+            Team demo
+          </a>
+          {room.capabilities?.elevenLabsConfigured && (
+            <button className="quiet" onClick={() => setDemoOpen(true)}>
+              <Users size={18} /> Voice demo
+            </button>
+          )}
           {hosted && (
             <>
               <button className="quiet" disabled={working} onClick={() => void manage('lock')}>
@@ -200,6 +211,7 @@ function Town({ room, refresh }: { room: Room; refresh: () => Promise<void> }) {
           {local && <small>Local preview only</small>}
         </aside>
       </div>
+      {demoOpen && <DemoPlayer onClose={() => setDemoOpen(false)} />}
     </main>
   )
 }
@@ -356,7 +368,6 @@ function App() {
     const stop = watchRoom(refresh)
     if (stop) return stop
     void refresh()
-    // Don't stack slow requests or keep 150 phones in lockstep after a QR scan.
     const poll = () => {
       if (!document.hidden && !pending.current) void refresh()
     }

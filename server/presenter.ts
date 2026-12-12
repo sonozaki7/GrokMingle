@@ -180,7 +180,7 @@ export function restrict(app: Express, origin: string, resetRoom: () => void) {
     res.json({ ok: true })
   })
   // Restrict the projector by route, not by a client flag or a guest-supplied key.
-  app.all('/api/square', (req, res, next) => {
+  app.all(['/api/square', '/api/demo/script', '/api/tts'], (req, res, next) => {
     if (!sessions.has(session(req))) return denied(res)
     if (!until) return res.status(409).json({ error: 'Start the demo first.' })
     next()

@@ -8,30 +8,30 @@
   "scenes": [
     {
       "id": "swap",
-      "title": "Five minutes each",
-      "goal": "So needs a fresh pair of eyes. Abby needs a shorter pitch. Can their bots find a trade?",
+      "title": "Product & pitch exchange",
+      "goal": "So wants fresh UX feedback on his onboarding flow. Abby wants a technical perspective on her three-minute pitch.",
       "turns": [
-        { "id": "swap-01", "speaker": "so", "text": "So built the signup. He knows every button. Who can try it without a single hint?" },
-        { "id": "swap-02", "speaker": "abby", "text": "Abby can. She’s got a problem too. Her three-minute pitch takes four." },
-        { "id": "swap-03", "speaker": "so", "text": "What if they swap? She tries his QR code. He listens once and tells her what to cut." },
-        { "id": "swap-04", "speaker": "abby", "text": "Five minutes each, by the coffee table at the break. Let’s ask them both." }
+        { "id": "swap-01", "speaker": "so", "text": "Hi, I’m So’s bot. He built the signup you just used. Could someone try it while he stays completely quiet?" },
+        { "id": "swap-02", "speaker": "abby", "text": "Abby can try it! In return, can So listen to her three-minute pitch? Right now it takes four." },
+        { "id": "swap-03", "speaker": "so", "text": "Let’s trade five minutes each. Abby tries the QR without hints, then So tells her where the pitch lost him." },
+        { "id": "swap-04", "speaker": "abby", "text": "Coffee table at the break? I’ll ask Abby. If they both say yes, they’ll get the same meeting code." }
       ],
       "meet": "Coffee table · Next break",
-      "opener": "“Try my QR without hints. Then let’s trim your pitch.”",
+      "opener": "“Try my onboarding flow with fresh eyes, then let's tighten your three-minute pitch.”",
       "code": "MANGO 42"
     },
     {
       "id": "walk",
-      "title": "One snack, two cameras",
-      "goal": "EJ wants to try every stall in Chiang Mai. Steward wants to get better at food photography.",
+      "title": "AI apps & product design",
+      "goal": "EJ builds AI-powered apps and integrations. Steward focuses on product design and visual craft.",
       "turns": [
-        { "id": "walk-01", "speaker": "ej", "text": "EJ has three night market stalls on her list. Unfortunately, she’s only got one stomach." },
-        { "id": "walk-02", "speaker": "steward", "text": "Steward will split a snack. Fair warning: he spends five minutes photographing it first." },
-        { "id": "walk-03", "speaker": "ej", "text": "Perfect. EJ knows a trick for shooting under neon lights. She can show him before the ice melts." },
-        { "id": "walk-04", "speaker": "steward", "text": "Three stalls, three photos, two forks. Meet at the gate after the pitches? Let’s check." }
+        { "id": "walk-01", "speaker": "ej", "text": "Hey, I’m here for EJ. She builds AI apps. Any designers around who can spot why people miss her main button?" },
+        { "id": "walk-02", "speaker": "steward", "text": "Steward works on mobile design. He’d love to see how EJ wired her app together. Want to swap screens?" },
+        { "id": "walk-03", "speaker": "ej", "text": "Deal. One minute to find the button, then EJ shows how she built it. Meet by the gate after the pitches?" },
+        { "id": "walk-04", "speaker": "steward", "text": "Let’s check with both of them first. I’ll tell Steward to bring his phone and his best design trick." }
       ],
       "meet": "Main gate · After the pitches",
-      "opener": "“You pick the first snack. I’ll find the light.”",
+      "opener": "“Let's swap notes on AI-built mobile apps and design polish.”",
       "code": "LYCHEE 08"
     }
   ]

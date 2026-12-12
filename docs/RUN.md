@@ -28,6 +28,29 @@ Replace the example origin and file path. To provision the file, pipe a unique 1
 
 On the hosted projector enter the password, then **Start demo**. Show the QR on screen, not on printed slides: it rotates every two minutes with 15 seconds of overlap. Hiding it invalidates the displayed invitation immediately; admitted phones stay connected. Guests have 15 minutes to finish joining after scanning. The room allows 110 cards for an audience of 100. **Map controls → Lock screen** signs out this presenter without ending the event. **End demo** clears the room and cancels every pass. It also closes automatically after eight hours.
 
+## Optional integrations — Exa and ElevenLabs
+
+GrokMingle supports optional sponsor integrations that enhance the experience when API keys are provided. The core join → pair → mutual-match flow works without them.
+
+| Variable | Purpose | Required |
+| --- | --- | --- |
+| `EXA_API_KEY` | Exa API key for fetching project highlights from attendee-supplied URLs | No |
+| `ELEVENLABS_API_KEY` | ElevenLabs API key for text-to-speech and speech-to-text features | No |
+| `ELEVENLABS_VOICE_ID` | Custom ElevenLabs voice ID (defaults to multilingual stock voice) | No |
+
+**Privacy rules:**
+- Exa only fetches URLs the attendee explicitly enters. It never searches by name or infers identity.
+- Fetched highlights are shown to the owner first so they can review/clear before sharing.
+- When configured, ElevenLabs can voice the presenter’s scripted scene. Microphone input is local-only. Never enable paid endpoints without a budget and usage controls.
+- API keys are never sent to the browser. The `/api/capabilities` endpoint reports only which integrations are configured (boolean), not the keys themselves.
+
+To enable integrations locally:
+
+```sh
+npm run build
+EXA_API_KEY=your-exa-key ELEVENLABS_API_KEY=your-elevenlabs-key npm start
+```
+
 ## Crowd checklist
 
 - One app process. About 100 phones polling every three seconds is about 33 room reads per second, plus joins. Many phones can share one Wi-Fi address, so avoid a tight per-IP limit. Do not cache `/api/*` or log bodies, session headers or codes. Forward conditional headers, compression and HTTPS to the same origin.
