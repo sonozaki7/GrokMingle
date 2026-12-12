@@ -24,7 +24,8 @@ import { Join, Details } from './Join'
 import { BotReply, Connect } from './Connect'
 import { DemoPlayer } from './Demo'
 import { areas, type Area, type Room } from '../shared/event'
-import { api, errorText, refreshRoom, watchRoom } from './api'
+import { api, errorText, refreshRoom } from './api'
+import { watchPulse } from './pulse'
 
 function Brand() {
   return (
@@ -364,9 +365,15 @@ function App() {
       if (n === seq.current) pending.current = false
     }
   }, [])
+  const channel = room?.live?.channel
+  const liveUrl = room?.live?.url
   useEffect(() => {
-    const stop = watchRoom(refresh)
-    if (stop) return stop
+    if (!channel || !liveUrl) return
+    return watchPulse({ channel, url: liveUrl }, () => {
+      if (!pending.current) void refresh()
+    })
+  }, [channel, liveUrl, refresh])
+  useEffect(() => {
     void refresh()
     const poll = () => {
       if (!document.hidden && !pending.current) void refresh()

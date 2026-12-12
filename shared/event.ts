@@ -172,6 +172,7 @@ export type Room = {
   visitors: Visitor[]
   total: number
   lanterns?: number
+  live?: import('./pulse').LiveRoom
   chats?: number
   chatEnabled?: boolean
   autoChat?: boolean

@@ -42,10 +42,6 @@ export async function api<T = unknown>(
   if (!response.ok) throw new Error(body.error || 'Try again.')
   return conditional ? ({ value: body, tag: response.headers.get('etag') || '' } as T) : body
 }
-// Event-driven builds can subscribe instead of polling the local HTTP room.
-export function watchRoom(_refresh: () => Promise<void>): (() => void) | undefined {
-  return undefined
-}
 
 // Conditional reads use only this tab's last response. Keep cards out of storage.
 export async function refreshRoom(tag: string) {

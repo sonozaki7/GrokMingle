@@ -4,6 +4,7 @@ import { createServer as httpServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { Party, ownerKey } from './room'
 import { restrict } from './presenter'
+import { configureLive } from './pulse'
 import { fetchMultipleHighlights, isConfigured as isExaConfigured } from './exa'
 import {
   textToSpeech,
@@ -49,6 +50,10 @@ app.use((_req, res, next) => {
 })
 const hosted = !!process.env.PUBLIC_ORIGIN
 let party = new Party(hosted ? 110 : 200)
+const makePulse = hosted ? configureLive() : undefined
+let live = makePulse?.()
+let lastLanterns = 0
+const publicChanges = new Set(['/host/start', '/join', '/visit', '/hello', '/leave', '/encounter'])
 app.post('/api/join', express.json({ limit: '40kb' }))
 app.use('/api', express.json({ limit: '6kb' }), (req, res, next) => {
   res.set('Cache-Control', 'no-store')
@@ -61,16 +66,35 @@ app.use('/api', express.json({ limit: '6kb' }), (req, res, next) => {
     return res.status(403).json({ error: 'Use the official event link to join.' })
   }
   party.expire()
+  if (live && req.method === 'POST' && publicChanges.has(req.path)) {
+    const current = live
+    res.once('finish', () => {
+      if (res.statusCode === 200 && live === current && gate?.running()) {
+        lastLanterns = party.lanterns()
+        current.change(lastLanterns)
+      }
+    })
+  }
   next()
 })
 const gate = hosted
   ? restrict(app, roomOrigin, () => {
+      live?.change(0, true)
+      live = makePulse?.()
+      lastLanterns = 0
       party = new Party(110)
     })
   : undefined
 setInterval(() => {
   gate?.expire()
   party.tick()
+  if (live && gate?.running()) {
+    const count = party.lanterns()
+    if (count !== lastLanterns) {
+      lastLanterns = count
+      live.change(count)
+    }
+  }
 }, 1000).unref()
 app.post('/api/reply', (req, res) => {
   if (gate && !gate.running()) return gate.scan(res)
@@ -116,13 +140,13 @@ app.get('/api/demo/script', (_, res) => {
 app.get('/api/square', (req, res) => {
   if (!ownerKey.safeParse(req.get('X-Participant')).success)
     return res.status(401).json({ error: 'Reopen the town.' })
-  res.json(
-    party.snapshot(
-      '',
-      gate ? gate.tickets.url(roomOrigin) : roomOrigin + '/join',
-      roomOrigin + '/bot',
-    ),
+  const room = party.snapshot(
+    '',
+    gate ? gate.tickets.url(roomOrigin) : roomOrigin + '/join',
+    roomOrigin + '/bot',
   )
+  if (live) room.live = live.link
+  res.json(room)
 })
 app.use('/api', (req, res, next) => {
   const key = ownerKey.safeParse(req.get('X-Participant'))
@@ -139,6 +163,7 @@ app.get('/api/room', (_, res) => {
   const room = party.snapshot(res.locals.key, gate ? '' : roomOrigin + '/join', roomOrigin + '/bot')
   // Phones awaiting a reply or still making a card don't render the crowd.
   if (!room.me) room.visitors = []
+  else if (live) room.live = live.link
   res.vary('X-Participant').json(room)
 })
 app.post('/api/join', (req, res) => {

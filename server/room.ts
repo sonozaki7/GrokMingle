@@ -101,6 +101,21 @@ export class Party {
     } else return false
     return true
   }
+  // Count an active mutual connection exactly once, and only when both
+  // participants opted into the public map. Never send their IDs to Convex.
+  lanterns(now = Date.now()) {
+    const visible = new Set<string>()
+    for (const { card, seen, until } of this.members.values()) {
+      if (card.project && now < until && now - seen < awayMs) visible.add(card.id)
+    }
+    let count = 0
+    for (const a of visible) {
+      for (const b of this.hellos.get(a) ?? []) {
+        if (a < b && visible.has(b) && this.hellos.get(b)?.has(a)) count++
+      }
+    }
+    return count
+  }
   snapshot(key: string, joinUrl: string, publicBotUrl: string, now = Date.now()): Room {
     this.expire(now)
     const resident = this.members.get(key)
@@ -115,7 +130,7 @@ export class Party {
     return {
       me,
       chatEnabled: true,
-      ...(!key ? { chats: this.encounters.count } : {}),
+      ...(!key ? { chats: this.encounters.count, lanterns: this.lanterns(now) } : {}),
       ...(resident
         ? {
             autoChat: resident.autoChat,

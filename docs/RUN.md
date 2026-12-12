@@ -2,7 +2,7 @@
 
 ## What runs
 
-One React app, one Node server and a short-lived in-memory room. `npm run party` is the live build. No API keys or database. Town chat uses GrokMingle’s rules on the approved card. Grok Bot only drafts the offer, request and icebreaker.
+One React app, one Node server and a short-lived in-memory room. `npm run party` is the live build. No keys are required for local testing. In production, [Convex](CONVEX.md) pushes anonymous room updates to the projector and phones. Town chat uses GrokMingle’s rules on the approved card. Grok Bot only drafts the offer, request and icebreaker.
 
 | Command | Use |
 | --- | --- |
