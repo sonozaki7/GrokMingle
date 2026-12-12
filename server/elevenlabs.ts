@@ -2,9 +2,11 @@
  * ElevenLabs integration for TTS and STT (Voice-to-Card).
  * Privacy: Audio plays privately on phone view only. Same text always visible on screen.
  * Uses stock multilingual voice supporting English and Thai.
+ * Demo dialogue uses distinct voices per speaker for natural two-agent conversations.
  */
 
 export type SupportedLanguage = 'en' | 'th'
+export type DemoSpeaker = 'so' | 'abby' | 'ej' | 'steward'
 
 export interface TTSResult {
   audio: Buffer | null
@@ -23,13 +25,20 @@ const STT_API_URL = 'https://api.elevenlabs.io/v1/speech-to-text'
 const DEFAULT_VOICE_ID = 'pMsXgVXv3BLzUgSXRplE'
 const DEFAULT_MODEL = 'eleven_multilingual_v2'
 
+const SPEAKER_VOICES: Record<DemoSpeaker, string> = {
+  so: 'bIHbv24MWmeRgasZH58o',
+  abby: 'cgSgspJ2msm6clMCkdW9',
+  ej: 'SAz9YHcvj6GT2YYXdXww',
+  steward: 'iP95p4xoKVk53GoZ742B',
+}
+
 type CacheKey = string
 const ttsCache = new Map<CacheKey, { audio: Buffer; expiresAt: number }>()
 const TTS_CACHE_TTL_MS = 60 * 60 * 1000
 const MAX_TTS_CACHE_SIZE = 200
 
-function makeTTSCacheKey(text: string, lang: SupportedLanguage, voiceId: string): CacheKey {
-  return `${lang}:${voiceId}:${text}`
+function makeTTSCacheKey(text: string, voiceId: string): CacheKey {
+  return `${voiceId}:${text}`
 }
 
 function sanitizeTextForTTS(text: string, maxLen: number): string {
@@ -48,9 +57,18 @@ export function getVoiceId(): string {
   return process.env.ELEVENLABS_VOICE_ID || DEFAULT_VOICE_ID
 }
 
+export function getSpeakerVoiceId(speaker: DemoSpeaker): string {
+  return SPEAKER_VOICES[speaker] || DEFAULT_VOICE_ID
+}
+
+export function isValidSpeaker(speaker: string): speaker is DemoSpeaker {
+  return speaker in SPEAKER_VOICES
+}
+
 export async function textToSpeech(
   text: string,
-  lang: SupportedLanguage = 'en'
+  lang: SupportedLanguage = 'en',
+  speaker?: DemoSpeaker
 ): Promise<TTSResult> {
   const sanitized = sanitizeTextForTTS(text, 1000)
   if (!sanitized) {
@@ -62,8 +80,8 @@ export async function textToSpeech(
     return { audio: null, error: 'ElevenLabs integration not configured.' }
   }
 
-  const voiceId = getVoiceId()
-  const cacheKey = makeTTSCacheKey(sanitized, lang, voiceId)
+  const voiceId = speaker ? getSpeakerVoiceId(speaker) : getVoiceId()
+  const cacheKey = makeTTSCacheKey(sanitized, voiceId)
 
   const cached = ttsCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) {

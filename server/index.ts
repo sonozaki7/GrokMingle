@@ -8,8 +8,12 @@ import {
   textToSpeech,
   speechToText,
   isConfigured as isElevenLabsConfigured,
+  isValidSpeaker,
   type SupportedLanguage,
+  type DemoSpeaker,
 } from './elevenlabs'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const port = Number(process.env.PORT || 4173)
 const dev = process.argv.includes('--dev')
@@ -137,19 +141,34 @@ app.post('/api/exa/enrich', async (req, res) => {
 app.post('/api/tts', async (req, res) => {
   const text = req.body?.text
   const lang = req.body?.lang as SupportedLanguage | undefined
+  const speaker = req.body?.speaker as string | undefined
   if (typeof text !== 'string' || !text.trim()) {
     return res.status(400).json({ error: 'Text is required.' })
   }
   if (lang && lang !== 'en' && lang !== 'th') {
     return res.status(400).json({ error: 'Invalid language. Use "en" or "th".' })
   }
-  const result = await textToSpeech(text, lang || 'en')
+  const validSpeaker = speaker && isValidSpeaker(speaker) ? speaker as DemoSpeaker : undefined
+  const result = await textToSpeech(text, lang || 'en', validSpeaker)
   if (result.error || !result.audio) {
     return res.status(result.audio ? 200 : 400).json({ error: result.error })
   }
   res.set('Content-Type', 'audio/mpeg')
   res.set('Cache-Control', 'private, max-age=3600')
   res.send(result.audio)
+})
+
+let demoScript: unknown = null
+app.get('/api/demo/script', (_, res) => {
+  if (!demoScript) {
+    try {
+      const scriptPath = join(process.cwd(), 'src/demo/script.json')
+      demoScript = JSON.parse(readFileSync(scriptPath, 'utf-8'))
+    } catch {
+      return res.status(404).json({ error: 'Demo script not found.' })
+    }
+  }
+  res.json(demoScript)
 })
 
 app.post('/api/stt', express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '25mb' }), async (req, res) => {

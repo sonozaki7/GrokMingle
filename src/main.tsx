@@ -11,6 +11,7 @@ import {
   Sparkles,
   QrCode,
   Download,
+  Users,
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/nunito'
@@ -19,12 +20,14 @@ import TownMap from './TownMap'
 import People from './People'
 import { Join, Details } from './Join'
 import { BotReply, Connect } from './Connect'
+import { DemoPlayer } from './Demo'
 import { areas, event, type Area, type Room } from '../shared/event'
 import { api, errorText, refreshRoom, watchRoom } from './api'
 
 function Town({ room }: { room: Room }) {
   const [full, setFull] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
   const code = useRef<HTMLDivElement>(null)
   const local = /^http:\/\/(localhost|127\.0\.0\.1):/.test(room.joinUrl)
   useEffect(() => {
@@ -128,6 +131,12 @@ function Town({ room }: { room: Room }) {
           </small>
         </aside>
       </div>
+      {!demoOpen && (
+        <button className="demo-trigger" onClick={() => setDemoOpen(true)}>
+          <Users size={18} /> Watch bot chat demo
+        </button>
+      )}
+      {demoOpen && <DemoPlayer onClose={() => setDemoOpen(false)} />}
     </main>
   )
 }

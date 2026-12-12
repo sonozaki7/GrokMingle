@@ -5,6 +5,8 @@ import {
   speechToText,
   isConfigured,
   getVoiceId,
+  getSpeakerVoiceId,
+  isValidSpeaker,
   clearCache,
   getCacheSize,
 } from '../server/elevenlabs'
@@ -248,4 +250,82 @@ test('speechToText detects Thai language', async () => {
 test('clearCache clears the TTS cache', () => {
   clearCache()
   assert.equal(getCacheSize(), 0)
+})
+
+test('isValidSpeaker returns true for valid demo speakers', () => {
+  assert.equal(isValidSpeaker('so'), true)
+  assert.equal(isValidSpeaker('abby'), true)
+  assert.equal(isValidSpeaker('ej'), true)
+  assert.equal(isValidSpeaker('steward'), true)
+})
+
+test('isValidSpeaker returns false for invalid speakers', () => {
+  assert.equal(isValidSpeaker('unknown'), false)
+  assert.equal(isValidSpeaker(''), false)
+  assert.equal(isValidSpeaker('SO'), false)
+})
+
+test('getSpeakerVoiceId returns correct voice IDs for each speaker', () => {
+  assert.equal(getSpeakerVoiceId('so'), 'bIHbv24MWmeRgasZH58o')
+  assert.equal(getSpeakerVoiceId('abby'), 'cgSgspJ2msm6clMCkdW9')
+  assert.equal(getSpeakerVoiceId('ej'), 'SAz9YHcvj6GT2YYXdXww')
+  assert.equal(getSpeakerVoiceId('steward'), 'iP95p4xoKVk53GoZ742B')
+})
+
+test('textToSpeech uses speaker-specific voice when provided', async () => {
+  const original = process.env.ELEVENLABS_API_KEY
+  process.env.ELEVENLABS_API_KEY = 'test-key'
+  clearCache()
+
+  const mockAudio = Buffer.from('speaker-audio-data')
+  const originalFetch = globalThis.fetch
+  let capturedUrl: string | undefined
+  globalThis.fetch = mock.fn(async (url) => {
+    capturedUrl = url as string
+    return new Response(mockAudio, {
+      status: 200,
+      headers: { 'Content-Type': 'audio/mpeg' },
+    })
+  }) as typeof fetch
+
+  const text = 'Test speaker voice ' + Date.now()
+  const result = await textToSpeech(text, 'en', 'so')
+  assert.ok(result.audio)
+  assert.ok(capturedUrl?.includes('bIHbv24MWmeRgasZH58o'))
+
+  globalThis.fetch = originalFetch
+  if (original) process.env.ELEVENLABS_API_KEY = original
+  else delete process.env.ELEVENLABS_API_KEY
+})
+
+test('textToSpeech caches separately per speaker', async () => {
+  const original = process.env.ELEVENLABS_API_KEY
+  process.env.ELEVENLABS_API_KEY = 'test-key'
+  clearCache()
+
+  const mockAudio = Buffer.from('audio-data')
+  const originalFetch = globalThis.fetch
+  let fetchCallCount = 0
+  globalThis.fetch = mock.fn(async () => {
+    fetchCallCount++
+    return new Response(mockAudio, {
+      status: 200,
+      headers: { 'Content-Type': 'audio/mpeg' },
+    })
+  }) as typeof fetch
+
+  const text = 'Same text different speakers ' + Date.now()
+  
+  await textToSpeech(text, 'en', 'so')
+  assert.equal(fetchCallCount, 1)
+  
+  await textToSpeech(text, 'en', 'abby')
+  assert.equal(fetchCallCount, 2)
+  
+  await textToSpeech(text, 'en', 'so')
+  assert.equal(fetchCallCount, 2)
+
+  globalThis.fetch = originalFetch
+  if (original) process.env.ELEVENLABS_API_KEY = original
+  else delete process.env.ELEVENLABS_API_KEY
 })
