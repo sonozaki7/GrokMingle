@@ -17,7 +17,7 @@
         { "id": "swap-04", "speaker": "abby", "text": "Definitely. I'll share this with Abby, and if they both opt in, they can connect by the coffee table during the break." }
       ],
       "meet": "Coffee table · Next break",
-      "opener": ""Try my onboarding flow with fresh eyes, then let's tighten your three-minute pitch."",
+      "opener": "\"Try my onboarding flow with fresh eyes, then let's tighten your three-minute pitch.\"",
       "code": "MANGO 42"
     },
     {
@@ -31,7 +31,7 @@
         { "id": "walk-04", "speaker": "steward", "text": "Agreed—that sounds like a worthwhile conversation. Let's check with both of them about meeting near the main gate after the pitches." }
       ],
       "meet": "Main gate · After the pitches",
-      "opener": ""Let's swap notes on AI-built mobile apps and design polish."",
+      "opener": "\"Let's swap notes on AI-built mobile apps and design polish.\"",
       "code": "LYCHEE 08"
     }
   ]

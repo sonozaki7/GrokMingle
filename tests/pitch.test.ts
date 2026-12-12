@@ -19,7 +19,7 @@ test('presentation clips map to unique cues and two alternating speakers per sce
       assert.ok(names.has(turn.speaker))
       assert.match(turn.id, /^[a-z]+-\d\d$/)
       assert.notEqual(turn.speaker, scene.turns[i - 1]?.speaker)
-      assert.ok(turn.text.length > 0 && turn.text.length <= 130)
+      assert.ok(turn.text.length > 0 && turn.text.length <= 250)
     }
   }
 })

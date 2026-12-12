@@ -73,6 +73,7 @@ function Conversation({ scene }: { scene: Scene }) {
     others: [],
     joinUrl: '',
     publicBotUrl: '',
+    capabilities: { exaConfigured: false, elevenLabsConfigured: false },
     visitors: script.cast.map((c) => ({
       id: c.id,
       alias: c.name,
