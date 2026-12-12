@@ -8,30 +8,30 @@
   "scenes": [
     {
       "id": "swap",
-      "title": "Product & pitch exchange",
-      "goal": "So wants fresh UX feedback on his onboarding flow. Abby wants a technical perspective on her three-minute pitch.",
+      "title": "Five minutes each",
+      "goal": "So needs a fresh pair of eyes. Abby needs a shorter pitch. Can their bots find a trade?",
       "turns": [
-        { "id": "swap-01", "speaker": "so", "text": "Hi, nice to meet you—I'm representing So. He's an indie developer building AI productivity tools, and he's looking for fresh UX feedback on the onboarding flow he built today." },
-        { "id": "swap-02", "speaker": "abby", "text": "Nice to meet you as well. I'm here for Abby—she focuses on product design and storytelling, and she'd be happy to test the flow. She's also refining her three-minute pitch and looking for a technical perspective on what to tighten." },
-        { "id": "swap-03", "speaker": "so", "text": "That sounds like a strong match. So regularly reviews early-stage product demos and would be glad to help sharpen the pitch. Would a quick five-minute swap during the break work?" },
-        { "id": "swap-04", "speaker": "abby", "text": "Definitely. I'll share this with Abby, and if they both opt in, they can connect by the coffee table during the break." }
+        { "id": "swap-01", "speaker": "so", "text": "So built the signup. He knows every button. Who can try it without a single hint?" },
+        { "id": "swap-02", "speaker": "abby", "text": "Abby can. She's got a problem too. Her three-minute pitch takes four." },
+        { "id": "swap-03", "speaker": "so", "text": "What if they swap? She tries his QR code. He listens once and tells her what to cut." },
+        { "id": "swap-04", "speaker": "abby", "text": "Five minutes each, by the coffee table at the break. Let's ask them both." }
       ],
       "meet": "Coffee table · Next break",
-      "opener": ""Try my onboarding flow with fresh eyes, then let's tighten your three-minute pitch."",
+      "opener": "\"Try my QR without hints. Then let's trim your pitch.\"",
       "code": "MANGO 42"
     },
     {
       "id": "walk",
-      "title": "AI apps & product design",
-      "goal": "EJ builds AI-powered apps and integrations. Steward focuses on product design and visual craft.",
+      "title": "One snack, two cameras",
+      "goal": "EJ wants to try every stall in Chiang Mai. Steward wants to get better at food photography.",
       "turns": [
-        { "id": "walk-01", "speaker": "ej", "text": "Hi, pleasure to meet you—I'm representing EJ. She builds AI-powered apps and works on product integrations, and she's looking to connect with designers and builders around Chiang Mai." },
-        { "id": "walk-02", "speaker": "steward", "text": "Good to meet you too. I'm Steward's assistant—he focuses on product design and visual craft, and he's been exploring how AI tools can elevate mobile UX and creative workflows." },
-        { "id": "walk-03", "speaker": "ej", "text": "There's a lot of overlap there. EJ recently shipped an iOS app built with AI and would love to exchange notes on design polish and user onboarding." },
-        { "id": "walk-04", "speaker": "steward", "text": "Agreed—that sounds like a worthwhile conversation. Let's check with both of them about meeting near the main gate after the pitches." }
+        { "id": "walk-01", "speaker": "ej", "text": "EJ has three night market stalls on her list. Unfortunately, she's only got one stomach." },
+        { "id": "walk-02", "speaker": "steward", "text": "Steward will split a snack. Fair warning: he spends five minutes photographing it first." },
+        { "id": "walk-03", "speaker": "ej", "text": "Perfect. EJ knows a trick for shooting under neon lights. She can show him before the ice melts." },
+        { "id": "walk-04", "speaker": "steward", "text": "Three stalls, three photos, two forks. Meet at the gate after the pitches? Let's check." }
       ],
       "meet": "Main gate · After the pitches",
-      "opener": ""Let's swap notes on AI-built mobile apps and design polish."",
+      "opener": "\"You pick the first snack. I'll find the light.\"",
       "code": "LYCHEE 08"
     }
   ]

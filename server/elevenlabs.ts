@@ -28,7 +28,7 @@ const DEFAULT_MODEL = 'eleven_multilingual_v2'
 const SPEAKER_VOICES: Record<DemoSpeaker, string> = {
   so: 'bIHbv24MWmeRgasZH58o',
   abby: 'cgSgspJ2msm6clMCkdW9',
-  ej: 'SAz9YHcvj6GT2YYXdXww',
+  ej: 'XrExE9yKIg1WjnnlVkGX',
   steward: 'iP95p4xoKVk53GoZ742B',
 }
 
