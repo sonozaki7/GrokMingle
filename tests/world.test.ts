@@ -88,3 +88,18 @@ test('150 guests can share the café; every bot is findable and the camera never
     assert.equal(mapCrowd(people, area, []).bots.filter((p) => p.area === area).length, 30)
   }
 })
+
+test('the 100th guest gets a spot without displacing a followed bot or exposing more than six', () => {
+  const guests = Array.from({ length: 100 }, (_, i) => ({
+    id: String(i + 1),
+    alias: '',
+    area: 'travel' as const,
+    kind: 0,
+  }))
+  const overview = mapCrowd(guests, undefined, ['1'], true)
+  assert.equal(overview.counts.get('travel'), 100)
+  assert.equal(overview.bots.length, 6)
+  assert.ok(overview.bots.some(({ id }) => id === '1'))
+  assert.ok(overview.bots.some(({ id }) => id === '100'))
+  assert.equal(mapCrowd(guests, 'travel', ['1'], true).bots.length, 100)
+})

@@ -5,7 +5,6 @@ import { ownerKey } from './room'
 
 const eightHours = 8 * 60 * 60_000
 const token = () => randomBytes(24).toString('base64url')
-const cookie = '__Host-grokmingle'
 const publicError = 'Scan the current QR on the projector to join.'
 
 // The QR is a short-lived admission pass, never a presenter session.
@@ -53,6 +52,9 @@ export class Tickets {
   allows(key: string, now = Date.now()) {
     return (this.grants.get(key) ?? 0) > now
   }
+  resume(key: string, now = Date.now()) {
+    this.grants.set(key, now + 15 * 60_000)
+  }
   renew(key: string, now = Date.now()) {
     if (this.allows(key, now)) this.grants.set(key, now + 15 * 60_000)
   }
@@ -79,21 +81,35 @@ function passwordCheck(path: string) {
     })
 }
 
-export function restrict(app: Express, origin: string, resetRoom: () => void) {
+export function restrict(
+  app: Express,
+  origin: string,
+  resetRoom: () => void,
+  testing = false,
+  laterUntil: (key?: string) => number = () => 0,
+) {
+  const cookie = testing ? '__Host-grokmingle-test' : '__Host-grokmingle'
   const verify = passwordCheck(process.env.DEMO_HASH_FILE || '')
   const tickets = new Tickets()
   const sessions = new Map<string, number>()
   const failures: number[] = []
-  let until = 0
+  let until = laterUntil()
+  let admissionsEnd = 0
   let busy = false
   function stop() {
     until = 0
+    admissionsEnd = 0
     tickets.clear()
     resetRoom()
   }
   function expire() {
     const now = Date.now()
-    if (until && now >= until) stop()
+    if (until && now >= until) {
+      // Background networking never extends a projector QR or a presenter login.
+      until = Math.max(laterUntil(), admissionsEnd)
+      if (now >= until) stop()
+      else tickets.hide()
+    }
     for (const [id, deadline] of sessions) if (deadline <= now) sessions.delete(id)
     tickets.expire(now)
   }
@@ -152,7 +168,7 @@ export function restrict(app: Express, origin: string, resetRoom: () => void) {
     switch (req.params.action) {
       case 'start':
         if (!until) {
-          until = Date.now() + eightHours
+          until = admissionsEnd = Date.now() + eightHours
           tickets.show()
         }
         break
@@ -160,7 +176,10 @@ export function restrict(app: Express, origin: string, resetRoom: () => void) {
         tickets.hide()
         break
       case 'show':
-        if (until) tickets.show()
+        if (until) {
+          until = admissionsEnd = Date.now() + eightHours
+          tickets.show()
+        }
         break
       case 'stop':
         stop()
@@ -176,6 +195,7 @@ export function restrict(app: Express, origin: string, resetRoom: () => void) {
   })
   app.post('/api/admit', (req, res) => {
     const key = ownerKey.safeParse(req.get('X-Participant'))
+    if (until && key.success && laterUntil(key.data) > Date.now()) tickets.resume(key.data)
     if (!until || !key.success || !tickets.accept(key.data, req.body?.pass)) return scan(res)
     res.json({ ok: true })
   })

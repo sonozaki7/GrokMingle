@@ -1,3 +1,6 @@
+import { base, page, testing } from './paths'
+import { Steer, GuideReturn } from './Steer'
+import Afterparty from './Afterparty'
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -24,11 +27,12 @@ import { Join, Details } from './Join'
 import { BotReply, Connect } from './Connect'
 import { DemoPlayer } from './Demo'
 import { areas, type Area, type Room } from '../shared/event'
-import { api, errorText, refreshRoom, watchRoom } from './api'
+import { api, errorText, refreshRoom } from './api'
+import { watchPulse } from './pulse'
 
 function Brand() {
   return (
-    <a className="logo" href="/">
+    <a className="logo" href={base + '/'}>
       <span>
         <Sparkles size={26} />
       </span>
@@ -46,14 +50,16 @@ function Town({ room, refresh }: { room: Room; refresh: () => Promise<void> }) {
     if (working) return
     if (
       action === 'stop' &&
-      !window.confirm('End this demo? This clears all guests, chats, selfies and QR passes.')
+      !window.confirm(
+        'End this demo? This deletes everyone’s cards, afterparty intros, chats, selfies and QR passes. To keep networking open, cancel and hide the QR instead.',
+      )
     )
       return
     setWorking(true)
     setIssue('')
     try {
       await api('host/' + action, {})
-      if (action === 'stop' || action === 'lock') location.replace('/')
+      if (action === 'stop' || action === 'lock') location.replace(base + '/')
       else await refresh()
     } catch (e) {
       setIssue(errorText(e))
@@ -87,6 +93,7 @@ function Town({ room, refresh }: { room: Room; refresh: () => Promise<void> }) {
     <main className="projector" data-tools={tools} data-qr={qr}>
       <nav aria-label="Presenter">
         <Brand />
+        {testing && <b className="rehearsal-label">Test room</b>}
         <div className="presenter-buttons">
           <button
             className="icon"
@@ -117,7 +124,12 @@ function Town({ room, refresh }: { room: Room; refresh: () => Promise<void> }) {
       )}
       {tools && (
         <div className="presenter-extras">
-          <a className="quiet" href="/?demo=team" target="_blank" rel="noreferrer">
+          {testing && (
+            <a className="quiet" href="/test?demo=100" target="_blank" rel="noreferrer">
+              100-bot preview
+            </a>
+          )}
+          <a className="quiet" href={base + '/?demo=team'} target="_blank" rel="noreferrer">
             Team demo
           </a>
           {room.capabilities?.elevenLabsConfigured && (
@@ -257,6 +269,9 @@ function Directory({
         <Sparkles size={16} /> You're in · {room.total} joined
       </div>
       <h1>{room.encounter ? 'Your bots crossed paths!' : 'Meet the town'}</h1>
+      {testing && <strong className="rehearsal-label">Test room · separate from live</strong>}
+      <Steer room={room} refresh={editRefresh} />
+      <Afterparty room={room} refresh={editRefresh} />
       {room.chatEnabled && <Encounter room={room} refresh={editRefresh} hello={hello} />}
       <TownMap room={room} personal />
       <div className="visit">
@@ -364,9 +379,15 @@ function App() {
       if (n === seq.current) pending.current = false
     }
   }, [])
+  const channel = room?.live?.channel
+  const liveUrl = room?.live?.url
   useEffect(() => {
-    const stop = watchRoom(refresh)
-    if (stop) return stop
+    if (!channel || !liveUrl) return
+    return watchPulse({ channel, url: liveUrl }, () => {
+      if (!pending.current) void refresh()
+    })
+  }, [channel, liveUrl, refresh])
+  useEffect(() => {
     void refresh()
     const poll = () => {
       if (!document.hidden && !pending.current) void refresh()
@@ -382,7 +403,7 @@ function App() {
       window.removeEventListener('pageshow', poll)
     }
   }, [refresh])
-  const join = location.pathname.startsWith('/join')
+  const join = page.startsWith('/join')
   const finish = async () => {
     await refresh()
     setEditing(false)
@@ -392,7 +413,7 @@ function App() {
     try {
       await api('leave', {})
       if (hosted) {
-        location.replace('/join')
+        location.replace(base + '/join')
         return
       }
       wasPaired.current = false
@@ -420,7 +441,7 @@ function App() {
             <Brand />
           )}
           {!hosted && (
-            <a className="back" href="/">
+            <a className="back" href={base + '/'}>
               View town <ArrowRight size={17} />
             </a>
           )}
@@ -468,11 +489,12 @@ function App() {
   )
 }
 const root = createRoot(document.getElementById('root')!)
-const scripted =
-  location.pathname === '/' && new URLSearchParams(location.search).get('demo') === 'team'
+const scripted = page === '/' && new URLSearchParams(location.search).get('demo') === 'team'
 const TeamDemo = lazy(() => import('./demo/TeamDemo'))
 root.render(
-  location.pathname === '/bot' ? (
+  page === '/guide' ? (
+    <GuideReturn />
+  ) : page === '/bot' ? (
     <BotReply />
   ) : (
     <Access>

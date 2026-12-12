@@ -1,3 +1,4 @@
+import { base, page, testing } from './paths'
 import { useEffect, useState, type ReactNode } from 'react'
 import { LockKeyhole, QrCode } from 'lucide-react'
 import { api, errorText } from './api'
@@ -5,11 +6,10 @@ import Bot from './Bot'
 
 export const hosted = !!document.querySelector('meta[name=mingle-hosted]')
 type Status = { host: boolean; running: boolean }
-const guest = location.pathname === '/join'
-const script =
-  new URLSearchParams(location.search).get('demo') === 'team' && location.pathname === '/'
+const guest = page === '/join'
+const script = new URLSearchParams(location.search).get('demo') === 'team' && page === '/'
 let pass = guest ? location.hash.slice(1) : ''
-if (hosted && pass) history.replaceState(null, '', '/join')
+if (hosted && pass) history.replaceState(null, '', base + '/join')
 
 export function Access({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>()
@@ -42,6 +42,7 @@ export function Access({ children }: { children: ReactNode }) {
       <h1>
         Grok<em>Mingle</em>
       </h1>
+      {testing && <strong className="rehearsal-label">Test room · separate from live</strong>}
       {guest ? (
         <p>
           <QrCode size={17} /> {error ? 'Guest entry' : 'Checking your pass…'}

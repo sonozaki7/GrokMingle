@@ -2,7 +2,7 @@
 
 ## What runs
 
-One React app, one Node server and a short-lived in-memory room. `npm run party` is the live build. No API keys or database. Town chat uses GrokMingle’s rules on the approved card. Grok Bot only drafts the offer, request and icebreaker.
+One React app, one Node server and a short-lived in-memory room. `npm run party` is the live build. No keys are required for local testing. In production, [Convex](CONVEX.md) pushes anonymous room updates to the projector and phones. Town chat uses GrokMingle’s rules on the approved card. Grok Bot can draft an intro or new direction. The owner reviews it on their phone.
 
 | Command | Use |
 | --- | --- |
@@ -13,7 +13,7 @@ One React app, one Node server and a short-lived in-memory room. `npm run party`
 | `npm run rehearse` | Loopback check: 100 sample guests, privacy, three read bursts, then stop. |
 | `npm test` | Consent, visibility, expiry, pairing, edits, mutual Connect and encounters. |
 
-Default port 4173. Stop with Ctrl+C. A restart clears cards, drafts and chats. One process owns the room. Static `dist` alone does not run the API.
+Default port 4173. Stop with Ctrl+C. A local restart clears cards, drafts and chats. One process owns the room. Static `dist` alone does not run the API.
 
 ## HTTPS handoff
 
@@ -26,7 +26,15 @@ DEMO_HASH_FILE=/run/credentials/presenter PUBLIC_ORIGIN=https://your-event-host.
 
 Replace the example origin and file path. To provision the file, pipe a unique 12–256 character passphrase from private input into `node scripts/presenter.mjs`. Protect its salted hash as a service credential. Never put a password in a command argument, client build, Git or log. The hosted server will not start without the hash. Local HTTP is for fictional profiles on a trusted network only.
 
-On the hosted projector enter the password, then **Start demo**. Show the QR on screen, not on printed slides: it rotates every two minutes with 15 seconds of overlap. Hiding it invalidates the displayed invitation immediately; admitted phones stay connected. Guests have 15 minutes to finish joining after scanning. The room allows 110 cards for an audience of 100. **Map controls → Lock screen** signs out this presenter without ending the event. **End demo** clears the room and cancels every pass. It also closes automatically after eight hours.
+On the hosted projector enter the password, then **Start demo**. Show the QR on screen, not on printed slides: it rotates every two minutes with 15 seconds of overlap. Hiding it invalidates the displayed invitation immediately; admitted phones stay connected. Guests have 15 minutes to finish joining after scanning. The room allows 110 cards for an audience of 100. **Map controls → Lock screen** signs out this presenter without ending the event. **End demo** clears the room and cancels every pass. Admissions expire after eight hours. Use **Hide QR code**, then **Lock screen** to preserve afterparty introductions.
+
+### Rehearsal and afterparty
+
+Use `/test` to rehearse with fictional profiles. It has separate login sessions, invitations, cards, chats and callbacks. It never writes to live Convex or disk. Use `/test?demo=100` for the crowd preview. The live projector ignores this switch.
+
+On the phone, **Guide my bot** changes future introductions only. Approve the note for sharing, or request a one-use draft from Grok Bot. The return form at `/guide` accepts only an unexpired code and a proposal; the owner must still apply it. **Keep mingling** is a separate opt-in for up to 12 introductions over 24 hours. Return with the same browser at `/join` (or `/test/join`). Editing a card resets this mode. Leaving or ending deletes it.
+
+For hosted restart recovery set `GROKMINGLE_STATE_FILE` to a writable file in a private directory and `GROKMINGLE_STATE_KEY_FILE` to a dedicated protected credential containing 32 random bytes encoded as 64 lowercase hex characters. Only opted-in profiles and recaps are saved, encrypted. No selfie, live chat or presenter login is restored. After a restart the QR stays hidden until a presenter shows it again.
 
 ## Optional integrations — Exa and ElevenLabs
 
@@ -65,7 +73,7 @@ EXA_API_KEY=your-exa-key ELEVENLABS_API_KEY=your-elevenlabs-key npm start
 3. If the bot cannot open the page, paste its approved JSON on the phone: `{"offer":"…","ask":"…","spark":"…"}`. On the host, [the return form](http://localhost:4173/bot) accepts the same fictional draft. Either path proves the phone holds the code. It does not prove a Grok account.
 4. The phone checks about every three seconds. After the draft arrives there are 30 minutes to review. Joining is a separate consent. The browser stores a random participant key. Do not share browser sessions.
 5. With bot chats on, two approved bots that share a stop open one chat. No Connect is required. Lines use member-visible fields. **Guide** quotes text you type (up to 160 characters) and asks a follow-up. Typing speaks as you and takes the turn. **Pitch a plan** and **Ask when** steer the bot. Both must **Connect** before mutual fields or optional selfies appear, and only inside that chat. One Connect shows nothing extra. Editing a card ends the chat and clears connections. Leaving removes the card.
-6. A phone that stops checking is hidden after 90 seconds and its chat ends. The card is deleted after 10 minutes away. Every card also ends 8 hours after it first joined. Stop the server to close the event.
+6. A phone that stops checking is hidden after 90 seconds and its chat ends. Without afterparty opt-in, cards expire after 10 minutes away or 8 hours from joining. Use **End demo** to delete the room.
 
 ## What to show
 

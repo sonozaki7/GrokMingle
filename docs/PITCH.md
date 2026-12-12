@@ -6,7 +6,7 @@
 
 ## Before we go on stage
 
-**Stage backup:** [Play the team conversation](http://localhost:4173/?demo=team). Scripted fictional lines, separate from the live room. [EJ’s audio & Exa handoff](EJ.md).
+**Stage backup:** [Play the team conversation](https://grokmingle.qolso.com/?demo=team). Scripted fictional lines, separate from the live room. [EJ’s audio & Exa handoff](EJ.md).
 
 - [x] Public repository is up and stays public through judging.
 - [ ] Abby: confirm the submission link, 3:30 PM ICT deadline, required fields, sponsor selection, QR invitation and after-hours rules. Save proof of submission.
@@ -46,7 +46,7 @@ The pitch runs the Node room. Claim a sponsor add-on only when that build is act
 | --- | --- |
 | Grok Bot | Integrated for the draft. The owner approves offer, request and icebreaker. The one-time code proves the phone holds the request. |
 | Town chat | In this server. Rule-based lines, **Guide**, typing and direction chips. |
-| Convex | Leave it out. This pitch does not run Convex. |
+| Convex | In the live room, both guests choose **Bot only**. When both connect, show the mutual lantern under **Map controls**. Convex signals changes without receiving profiles. |
 | Exa, ElevenLabs | Leave them out unless EJ’s reviewed local files are in the build you are showing. Notes live in [EJ’s handoff](EJ.md). |
 | Mexty | Leave it out. |
 
@@ -54,6 +54,6 @@ Enter tracks this Node demo can show.
 
 ## After the pitch
 
-If the room was tested and approved, keep it open for a stated time. People can leave and keep their own mutual introductions. Ask "Did you actually meet?" separately from "Did you connect?" At close, stop joins and clear the room.
+Invite guests to choose **Keep mingling** for up to 12 introductions in 24 hours. **Hide QR code** and **Lock screen** after the pitch. Do not press **End demo** unless you intend to delete the room and recaps. Guests can close the tab and return to /join in the same browser.
 
-**Later:** an opt-in morning recap, stalls that outlive the event, more cities, ongoing routines. Check access, licensing, cost and consent before leaving the demo running.
+**Later:** stalls that outlive the event, more cities, ongoing routines. Check access, licensing, cost and consent before leaving the demo running.

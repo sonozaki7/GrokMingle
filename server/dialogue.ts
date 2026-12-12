@@ -62,7 +62,7 @@ const goalIdeas = {
   travel: {
     'A collaborator': 'Plan one short trip where you can talk about a project.',
     'Product feedback': 'On a short walk, ask what would make one product clearer.',
-    'New friends': `Pick one ${city} stop to visit as new friends.`,
+    'New friends': `Pick one nearby spot in ${city} to visit together.`,
     'A mentor': 'Choose an easy walk and ask for one piece of advice.',
     'A project to join': 'Use a walk to describe a project you would like help with.',
     'A travel buddy': `Pick one stop each for a short trip in ${city}.`,
@@ -72,9 +72,9 @@ const goalIdeas = {
   hobbies: {
     'A collaborator': 'Try a five-minute hobby task and see if you want to keep going.',
     'Product feedback': 'Show a hobby project and ask what a new person notices first.',
-    'New friends': 'Learn one tiny hobby move together.',
+    'New friends': 'Show each other one hobby for two minutes.',
     'A mentor': 'Ask a hobby question you cannot answer alone.',
-    'A project to join': 'Show a hobby project and name one task that needs a hand.',
+    'A project to join': 'Show a hobby project and name one task that needs help.',
     'A travel buddy': `Pick one hobby spot in ${city} you would both enjoy.`,
     'A hobby partner': 'Teach each other one tiny trick in five minutes.',
     'A business connection': 'Show one hobby and say if it connects to your work.',
@@ -95,8 +95,8 @@ function district(area: Area): string {
 }
 
 function nameOf(alias: unknown): string {
-  if (typeof alias !== 'string') return 'They'
-  if (/[a-z][a-z0-9+.-]*:\/\//i.test(alias) || /@/.test(alias)) return 'They'
+  if (typeof alias !== 'string') return 'This person'
+  if (/[a-z][a-z0-9+.-]*:\/\//i.test(alias) || /@/.test(alias)) return 'This person'
   const text = alias
     .replace(/[\u0000-\u001f]+/g, ' ')
     .replace(/["“”]/g, '')
@@ -108,14 +108,16 @@ function nameOf(alias: unknown): string {
 
 function spoken(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
-  if (/[a-z][a-z0-9+.-]*:\/\//i.test(value) || /\bwww\./i.test(value) || /@/.test(value)) return undefined
+  if (/[a-z][a-z0-9+.-]*:\/\//i.test(value) || /\bwww\./i.test(value) || /@/.test(value))
+    return undefined
+  if (/\b(password|passcode|api[-_ ]?key|credential|private key)\b/i.test(value)) return undefined
   if (/\b[a-f0-9]{32}\b/i.test(value)) return undefined
   const text = value
     .replace(/[\u0000-\u001f]+/g, ' ')
     .replace(/["“”]/g, "'")
     .replace(/\s+/g, ' ')
     .trim()
-  if (text.length < 3 || !/[A-Za-z0-9]/.test(text)) return undefined
+  if (text.length < 3 || !/[\p{L}\p{N}]/u.test(text)) return undefined
   return text
 }
 
@@ -160,7 +162,7 @@ function quoteLine(alias: string, verb: string, body: string, max?: number): str
 function openFact(card: VisibleCard, max?: number): string {
   const alias = nameOf(card.alias)
   const spark = spoken(card.spark)
-  if (spark) return quoteLine(alias, 'says:', spark, max)
+  if (spark) return quoteLine(alias, 'says,', spark, max)
   const ask = spoken(card.ask)
   if (ask) return quoteLine(alias, 'is hoping for', ask, max)
   const offer = spoken(card.offer)
@@ -175,7 +177,7 @@ function replyFact(card: VisibleCard, peer: VisibleCard, area: Area): string {
   const offer = spoken(card.offer)
   if (offer) return quoteLine(alias, 'can offer', offer)
   const spark = spoken(card.spark)
-  if (spark) return quoteLine(alias, 'says:', spark)
+  if (spark) return quoteLine(alias, 'says,', spark)
   const ask = spoken(card.ask)
   if (ask) return quoteLine(alias, 'is hoping for', ask)
   const goal = knownGoal(card.goal)
@@ -196,8 +198,8 @@ function proposal(me: VisibleCard, peer: VisibleCard, area: Area): string {
   const topic = sharedTopic(me, peer)
   const goal = sameGoal(me, peer)
   const idea = ideaFor(area, me, peer)
-  if (topic && goal) return `You both picked ${topic} and you both want ${phrase(goal)}. ${idea}`
-  if (topic) return `You both picked ${topic}. ${idea}`
+  // The greeting already named the overlap. Move to a concrete activity.
+  if (topic) return `How about this? ${idea}`
   if (goal) return `You both want ${phrase(goal)}. ${idea}`
   return `One idea for ${district(area)}: ${idea}`
 }
@@ -223,8 +225,8 @@ function reply(me: VisibleCard, peer: VisibleCard, area: Area): string {
   const fact = replyFact(me, peer, area)
   const topic = sharedTopic(me, peer)
   const personal = spoken(me.spark) || spoken(me.ask) || spoken(me.offer) || knownGoal(me.goal)
+  if (opening(peer, me, area).endsWith('Want a short plan?')) return `Yes. ${fact}`
   if (!personal && topic) return `${fact} ${topic} is a nice overlap.`
-  if (knownGoal(me.goal)) return `Yes. ${fact}`
   return fact
 }
 
@@ -235,12 +237,13 @@ function handoff(me: VisibleCard, peer: VisibleCard): string {
   const sameMode = mode && mode === spoken(peer.mode) ? mode : undefined
   if (mine && mine === theirs) {
     return sameMode
-      ? `You both put “${mine}” and chose “${sameMode}”. Want to pick a spot?`
-      : `You both put “${mine}”. Want to pick a spot?`
+      ? `You both chose “${mine}” and “${sameMode}”. Want to pick a spot?`
+      : `You both chose “${mine}”. Want to pick a spot?`
   }
   if (mine && theirs)
-    return `${nameOf(me.alias)} put “${mine}”, and ${nameOf(peer.alias)} put “${theirs}”. Want to choose one?`
-  if (mine || theirs) return `${nameOf((mine ? me : peer).alias)} put “${mine || theirs}”. Want to try the idea?`
+    return `${nameOf(me.alias)} chose “${mine}”, and ${nameOf(peer.alias)} chose “${theirs}”. Want to choose one?`
+  if (mine || theirs)
+    return `${nameOf((mine ? me : peer).alias)} chose “${mine || theirs}”. Want to try the idea?`
   if (sameMode) return `You both chose “${sameMode}”. Want to try it?`
   return 'Over to you two. Want to try it, or choose another idea?'
 }
@@ -252,34 +255,29 @@ function intro(me: VisibleCard, peer: VisibleCard, area: Area, turn: number): st
   return opening(me, peer, area)
 }
 
-function withTopic(text: string, topic: Topic | undefined, limit = 200): string {
-  if (!topic || text.includes(topic)) return text.length <= limit ? text : text.slice(0, limit).trimEnd()
-  const extra = ` You both picked ${topic}.`
-  if (text.length + extra.length <= limit) {
-    const mark = text.endsWith('?') ? text.slice(0, -1) : text
-    return `${mark}.${extra}`.replace('?.', '.').replace('..', '.')
-  }
-  return text.length <= limit ? text : text.slice(0, limit).trimEnd()
-}
-
-function timeLine(me: VisibleCard, peer: VisibleCard, area: Area, turn: number): string {
+function timeLine(me: VisibleCard, peer: VisibleCard, turn: number): string {
   const mine = spoken(me.time)
   const theirs = spoken(peer.time)
   const topic = sharedTopic(me, peer)
+  const who = nameOf(me.alias)
   if (turn <= 0) {
-    const line = mine
-      ? `${nameOf(me.alias)} chose “${mine}”. What time works for you?`
-      : topic
-        ? `What time would work for a quick hello about ${topic}?`
-        : 'What time would work for a quick hello?'
-    return withTopic(line, mine ? topic : undefined)
+    if (mine && topic)
+      return `${who} chose “${mine}”. You both picked ${topic}. What time works for you?`
+    if (mine) return `${who} chose “${mine}”. What time works for you?`
+    if (topic) return `What time would work for a quick hello about ${topic}?`
+    return 'What time would work for a quick hello?'
   }
   if (turn === 1) {
-    if (mine && theirs && mine === theirs) return `You both put “${mine}”. Want to keep that time?`
-    if (mine) return `${nameOf(me.alias)} chose “${mine}”. What time should we pass along?`
-    return `${nameOf(me.alias)} has no time shared yet. Want to suggest a time?`
+    if (mine && theirs && mine === theirs)
+      return `You both chose “${mine}”. Want to keep that time?`
+    if (mine) return `${who} chose “${mine}”. What time should we pass along?`
+    return `${who} has no shared time yet. Want to suggest a time?`
   }
   return 'The time is up to you two.'
+}
+
+function afterQuote(head: string, tail: string): string {
+  return `${/[.!?]$|[.!?]”$/.test(head) ? head : `${head}.`} ${tail}`
 }
 
 function helpLine(me: VisibleCard, peer: VisibleCard, area: Area, turn: number): string {
@@ -291,11 +289,14 @@ function helpLine(me: VisibleCard, peer: VisibleCard, area: Area, turn: number):
     const body = own || other
     const who = own ? me : peer
     if (body) {
-      const max = 200 - tail.length - 1
-      return `${quoteLine(nameOf(who.alias), 'is hoping for', body, Math.max(max, 24))} ${tail}`
+      const max = 200 - tail.length - 2
+      return afterQuote(
+        quoteLine(nameOf(who.alias), 'is hoping for', body, Math.max(max, 24)),
+        tail,
+      )
     }
     const line = topic
-      ? `What could they help each other with? You both picked ${topic}.`
+      ? `You both picked ${topic}. What could they help each other with?`
       : 'What could they help each other with?'
     return line.length <= 200 ? line : 'What could they help each other with?'
   }
@@ -311,9 +312,11 @@ function activityLine(me: VisibleCard, peer: VisibleCard, area: Area, turn: numb
   const topic = sharedTopic(me, peer)
   const goal = sameGoal(me, peer)
   if (turn <= 0) {
-    if (topic && goal) return `You both picked ${topic} and you both want ${phrase(goal)}. What could they try together?`
+    if (topic && goal)
+      return `You both picked ${topic} and you both want ${phrase(goal)}. What could they try together?`
     if (topic) return `You both picked ${topic}. What could they try together?`
-    if (goal) return `You both want ${phrase(goal)}. What could they try together in ${district(area)}?`
+    if (goal)
+      return `You both want ${phrase(goal)}. What could they try together in ${district(area)}?`
     return `What could they try together in ${district(area)}?`
   }
   if (turn === 1) return `${ideaFor(area, me, peer)} Want to try that?`
@@ -328,7 +331,11 @@ function contextLine(me: VisibleCard, peer: VisibleCard, area: Area, turn: numbe
     if (topic) bits.push(`you both picked ${topic}`)
     if (goal) bits.push(`you both want ${phrase(goal)}`)
     const joined =
-      bits.length === 1 ? bits[0] : bits.length === 2 ? `${bits[0]} and ${bits[1]}` : `${bits[0]}, ${bits[1]}, and ${bits[2]}`
+      bits.length === 1
+        ? bits[0]
+        : bits.length === 2
+          ? `${bits[0]} and ${bits[1]}`
+          : `${bits[0]}, ${bits[1]}, and ${bits[2]}`
     return `${joined}. What should we focus on?`
   }
   if (turn === 1) return `${ideaFor(area, me, peer)} Want to try that?`
@@ -344,7 +351,7 @@ export function speak(self: Bot, other: Bot, area: Area, turn: number, angle?: A
   const peer = other.card
   const line =
     angle === 'time'
-      ? timeLine(me, peer, area, turn)
+      ? timeLine(me, peer, turn)
       : angle === 'help'
         ? helpLine(me, peer, area, turn)
         : angle === 'activity'
