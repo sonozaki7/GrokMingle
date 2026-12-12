@@ -4,7 +4,7 @@
 
 The projector should make people say **“There's my bot!”** The phone should answer **“Why should I meet this person?”** No one needs to steer a character or learn a game.
 
-## EJ — the town
+## Steward and Abby — the town
 
 Draw one lively Chiang Mai market in daylight. A river, a short bridge, café stools and warm paper lanterns are enough. Leave the middle open for the bots. Use a white canvas, warm charcoal lettering, coral buttons, mint foliage and cheerful lanterns. Avoid dark blue. Make bot silhouettes stand out against the ground.
 
@@ -29,4 +29,4 @@ Design for one thumb. Start at 375 pixels wide, also check 320 and 430. Let long
 4. **Introduction:** Show the useful exchange, what each person wants and any unknowns. Example: “Maya can test your Thai signup. Could you help her publish her demo?” Buttons: **Yes, introduce us** / **Pass**. Don't make someone explain a pass.
 5. **Meet:** After both accept, show both phones the same lantern symbol **and** a text code, a suggested public meeting point and an opening question. No phone number needed. If the room closes, explain what happens to the card.
 
-**Handoff:** Share the phone states and exact text with So. Supply a simple slide theme and a readable QR layout with EJ. Ask two people to join on their own devices. If they hesitate, fix the wording before adding polish.
+**Handoff:** Share the phone states and exact text with So. Supply a simple slide theme and a readable QR layout with Steward. Ask two people to join on their own devices. If they hesitate, fix the wording before adding polish.

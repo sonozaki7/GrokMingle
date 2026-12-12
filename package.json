@@ -1,6 +1,6 @@
 {
   "name": "grokmingle",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "start": "tsx server/index.ts",
     "party": "npm run build && npm start -- --lan",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "prepare": "node scripts/contributors.mjs install"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

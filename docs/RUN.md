@@ -56,9 +56,9 @@ EXA_API_KEY=your-exa-key ELEVENLABS_API_KEY=your-elevenlabs-key npm start
 4. In a local rehearsal only, use a second browser session to exercise /bot with a test code and fictional answers. This tests the callback, **not** the actual Grok service. The code proves possession of the request, not that the sender was Grok. The room cannot verify a Grok account or continue controlling the bot. Don't pitch it as sign-in, a persistent connection or unattended AI networking.
 5. Verify projector opt-in, topic ordering and two mutual hellos. One yes must never disclose the other person's link. Editing a card resets its hellos. Leaving removes it. Cards expire eight hours after the last save. The host should stop the server to close the event.
 
-## EJ and Abby — where to edit
+## Steward and Abby — where to edit
 
-- `public/day-market.svg` is the town illustration. `src/main.tsx` controls the square, QR and member directory. Sample bots are labeled and disappear after the first signup.
+- `public/town/` has the square and four town crew sprites. `src/Market.tsx` positions the stands, characters and nameplates. Edit `src/banners.ts` for banner names and questions. `src/main.tsx` controls the square, QR and member directory. Sample bots are labeled and disappear after the first signup.
 - `src/Connect.tsx` handles the first screen and return form. `src/Join.tsx` handles the questionnaire and review. `src/style.css` is the white/coral visual system.
 - `shared/event.ts` holds event-specific goals, topics and preferences. Optional HTTPS profile links are never fetched. The public square receives only the count and selected nicknames, icon choices and random IDs.
 - The avatar picker uses static identity images from the [official Grok Bot design article](https://grok.com/news/designing-grok-bot). No automatic import. Confirm event use of the name and art before external release.

@@ -1,0 +1,164 @@
+.map {
+  container-type: inline-size;
+  width: 100%;
+}
+.map .resident {
+  width: min(8.3%, clamp(56px, 7.7vh, 86px));
+}
+.map .badge,
+.switch-street {
+  top: clamp(6px, 2cqw, 16px);
+  min-height: 32px;
+  color: #493027;
+  background: #fffefa;
+  border: 1px solid #74442335;
+  box-shadow: 0 2px 0 #57352830;
+  font-size: clamp(11px, 1.65cqw, 14px);
+  gap: 4px;
+  padding: 4px clamp(6px, 1.5cqw, 12px);
+  border-radius: 30px;
+  font-weight: 800;
+}
+.map .badge {
+  left: clamp(6px, 2cqw, 16px);
+}
+.switch-street {
+  position: absolute;
+  right: clamp(6px, 2cqw, 16px);
+}
+.switch-street:hover {
+  background: #ffecdb;
+}
+.poster {
+  display: block;
+  height: 100%;
+  width: 100%;
+  font-family: var(--head);
+  text-anchor: middle;
+}
+.stand,
+.organizer {
+  position: absolute;
+  width: 9%;
+  height: 23%;
+  min-height: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 5px;
+}
+.npc-name {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.15em 0.5em;
+  font: 900 clamp(11px, 1.85cqw, 17px) / 1.1 var(--head);
+  color: #fffdf5;
+  background: #46291f;
+  border: 1px solid #fff5ce;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #67341452;
+}
+.npc-name::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 0.33em solid transparent;
+  border-top-color: #46291f;
+}
+.organizer img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  position: relative;
+  filter: drop-shadow(0 2px 0 #52292142);
+}
+.organizer::before {
+  content: '';
+  position: absolute;
+  bottom: 4%;
+  width: min(72%, 6vh);
+  height: 8%;
+  background: #81431d42;
+  border-radius: 50%;
+}
+:is(.organizer, .stand):is(:hover, :focus-visible) {
+  z-index: 3;
+  transform: translate(-50%, -54%) scale(1.12);
+}
+.discover {
+  padding: 0;
+  max-width: min(93vw, 395px);
+  max-height: 92svh;
+  width: 100%;
+  border-radius: 24px;
+  border: 0;
+  color: var(--ink);
+  background: #fffdfa;
+}
+.discover::backdrop {
+  background: #39231f77;
+}
+.discovery-card {
+  text-align: center;
+  padding: 24px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.discovery-card .icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border-radius: 50%;
+}
+.discovery-card .eyebrow {
+  margin: 0 32px;
+  text-wrap: balance;
+}
+.discovery-card .poster {
+  height: clamp(145px, 36svh, 280px);
+}
+.souvenir {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: end;
+  aspect-ratio: 1.5;
+  border-radius: 14px;
+  background: url('/town/square.webp') center / cover;
+  padding: 0 10% 7%;
+}
+.souvenir img {
+  width: 33%;
+  filter: drop-shadow(0 3px 0 #6738184d);
+}
+@media (max-width: 600px) {
+  .map {
+    /* Leave room between the street controls and the crew nameplates. */
+    min-height: 248px;
+  }
+  .organizer:is(:hover, :focus-visible) {
+    transform: translate(-50%, -50%);
+  }
+  .npc-name {
+    padding: 1px 4px;
+  }
+}
+@container (max-width: 550px) {
+  .map .badge,
+  .switch-street {
+    min-height: 28px;
+  }
+  .map .resident {
+    width: 10%;
+  }
+}
+@container (max-width: 360px) {
+  .badge svg,
+  .switch-street svg:first-child {
+    display: none;
+  }
+}
