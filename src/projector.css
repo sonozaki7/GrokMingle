@@ -160,3 +160,15 @@
 .presenter-extras .quiet {
   padding: 0 10px;
 }
+
+.rehearsal-label {
+  display: inline-block;
+  font-size: 0.83rem;
+  color: #82390d;
+  background: #fff2c3;
+  border-radius: 10px;
+  padding: 5px 8px;
+}
+.projector nav:has(.rehearsal-label) {
+  flex-wrap: wrap;
+}

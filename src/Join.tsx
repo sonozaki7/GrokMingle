@@ -1,3 +1,4 @@
+import { base } from './paths'
 import { useState, useRef, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -423,7 +424,7 @@ export function Join({
   async function transcribeAudio(audioBlob: Blob) {
     setTranscribing(true)
     try {
-      const response = await fetch('/api/stt', {
+      const response = await fetch(base + '/api/stt', {
         method: 'POST',
         headers: {
           'Content-Type': 'audio/webm',
@@ -1074,7 +1075,11 @@ export function Join({
                 />
               </>
             )}
-            {room.me && <p className="hint">Saving ends your chat and resets connections.</p>}
+            {room.me && (
+              <p className="hint">
+                Saving ends chats, steering and afterparty mode, and resets connections.
+              </p>
+            )}
             <label className="check">
               <input
                 type="checkbox"

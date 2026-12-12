@@ -1,3 +1,4 @@
+import { testing } from './paths'
 import { townArt } from './art'
 import {
   useEffect,
@@ -240,7 +241,10 @@ const labels: Record<Area, [number, number]> = {
 }
 const entries = Object.keys(spot) as Area[]
 // Explicit crowd rehearsal only. The ordinary projector stays the four mascots.
-const demoQuery = new URLSearchParams(location.search).get('demo')
+const demoQuery =
+  testing || !document.querySelector('meta[name=mingle-hosted]')
+    ? new URLSearchParams(location.search).get('demo')
+    : null
 const rehearsalSize = demoQuery === '150' ? 150 : demoQuery === '100' ? 100 : 0
 const sampleCrowd = Array.from({ length: Math.max(0, rehearsalSize - demo.length) }, (_, i) => ({
   id: 'extra-' + i,
@@ -330,16 +334,13 @@ export default function TownMap({
     people.map((p) => p.alias.trim().toLowerCase()).filter((name) => name && name !== 'you'),
   )
   // Mascots are not guests: they never enter the totals, the cap, or the finder.
-  const mascots = teamStage
-    ? teamCast.filter((bot) => !taken.has(bot.alias.toLowerCase()))
-    : []
+  const mascots = teamStage ? teamCast.filter((bot) => !taken.has(bot.alias.toLowerCase())) : []
   // Live arrivals keep their places. Only a full district yields its slots to the newest.
-  const { bots: visible, counts, grouped } = mapCrowd(
-    people,
-    place,
-    [selected, owner?.mapId ?? ''],
-    !preview && !story,
-  )
+  const {
+    bots: visible,
+    counts,
+    grouped,
+  } = mapCrowd(people, place, [selected, owner?.mapId ?? ''], !preview && !story)
   const bots = positionBots([...visible, ...mascots])
   const chosen = bots.find((bot) => bot.id === selected)
   useEffect(() => {

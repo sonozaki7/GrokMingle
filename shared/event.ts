@@ -145,7 +145,8 @@ export interface Card extends Draft {
   projectHighlights?: ProjectHighlights | null
 }
 
-export type VisibleCard = Pick<Card, 'alias' | 'kind'> & Partial<Pick<Card, keyof Sharing | 'projectHighlights'>>
+export type VisibleCard = Pick<Card, 'alias' | 'kind'> &
+  Partial<Pick<Card, keyof Sharing | 'projectHighlights'>>
 
 // Allow-list these fields on the server, and use the same policy for signup previews.
 // Never spread a stored card: a new field must stay private until deliberately included.
@@ -168,7 +169,7 @@ export type Capabilities = {
   exaConfigured: boolean
   elevenLabsConfigured: boolean
 }
-export type Room = {
+export type Room = import('./mission').Extras & {
   visitors: Visitor[]
   total: number
   lanterns?: number

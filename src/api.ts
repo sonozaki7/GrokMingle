@@ -1,10 +1,11 @@
+import { base, page, storageKey } from './paths'
 import { defaultSharing, type Card, type Room } from '../shared/event'
 
 let memoryKey = ''
 function key() {
   if (memoryKey) return memoryKey
   try {
-    memoryKey = localStorage.getItem('mingle-session') ?? ''
+    memoryKey = localStorage.getItem(storageKey) ?? ''
   } catch {
     /* in-app browser with disabled storage */
   }
@@ -13,7 +14,7 @@ function key() {
       n.toString(16).padStart(2, '0'),
     ).join('')
     try {
-      localStorage.setItem('mingle-session', memoryKey)
+      localStorage.setItem(storageKey, memoryKey)
     } catch {
       /* still usable until this tab closes */
     }
@@ -25,7 +26,7 @@ export async function api<T = unknown>(
   data?: unknown,
   conditional?: { tag: string },
 ): Promise<T> {
-  const response = await fetch('/api/' + route, {
+  const response = await fetch(base + '/api/' + route, {
     method: data === undefined ? 'GET' : 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -45,8 +46,8 @@ export async function api<T = unknown>(
 
 // Conditional reads use only this tab's last response. Keep cards out of storage.
 export async function refreshRoom(tag: string) {
-  const route = location.pathname.startsWith('/join') ? 'room' : 'square'
-  const response = await fetch('/api/' + route, {
+  const route = page.startsWith('/join') ? 'room' : 'square'
+  const response = await fetch(base + '/api/' + route, {
     headers: { 'X-Participant': key(), ...(tag ? { 'If-None-Match': tag } : {}) },
     signal: AbortSignal.timeout(10000),
   })
@@ -55,7 +56,7 @@ export async function refreshRoom(tag: string) {
     [401, 403, 409].includes(response.status) &&
     document.querySelector('meta[name=mingle-hosted]')
   ) {
-    location.replace(route === 'room' ? '/join' : '/')
+    location.replace(base + (route === 'room' ? '/join' : '/'))
     return null
   }
   if (!response.ok) throw new Error('Could not refresh the town. Try again.')

@@ -1,3 +1,4 @@
+import { base, storageKey } from './paths'
 import { useEffect, useRef, useState } from 'react'
 import { Play, Pause, Square, Volume2, VolumeX, ChevronRight, Users } from 'lucide-react'
 import Bot from './Bot'
@@ -46,7 +47,7 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    fetch('/api/demo/script')
+    fetch(base + '/api/demo/script')
       .then((r) => r.json())
       .then((data) => {
         if (data.error) throw new Error(data.error)
@@ -69,11 +70,11 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
 
   async function fetchAudio(text: string, speakerId: string): Promise<string | null> {
     try {
-      const response = await fetch('/api/tts', {
+      const response = await fetch(base + '/api/tts', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Participant': localStorage.getItem('mingle-session') || '',
+          'X-Participant': localStorage.getItem(storageKey) || '',
         },
         body: JSON.stringify({ text, speaker: speakerId }),
         signal: abortRef.current?.signal,
@@ -181,7 +182,9 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
       <div className="demo-panel">
         <header>
           <h2>Bot Chat Demo</h2>
-          <button className="icon" onClick={onClose}>×</button>
+          <button className="icon" onClick={onClose}>
+            ×
+          </button>
         </header>
         <p className="error">{error}</p>
       </div>
@@ -193,7 +196,9 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
       <div className="demo-panel">
         <header>
           <h2>Bot Chat Demo</h2>
-          <button className="icon" onClick={onClose}>×</button>
+          <button className="icon" onClick={onClose}>
+            ×
+          </button>
         </header>
         <p>Loading demo…</p>
       </div>
@@ -203,8 +208,12 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
   return (
     <div className="demo-panel">
       <header>
-        <h2><Users size={18} /> Bot Chat Demo</h2>
-        <button className="icon" aria-label="Close demo" onClick={onClose}>×</button>
+        <h2>
+          <Users size={18} /> Bot Chat Demo
+        </h2>
+        <button className="icon" aria-label="Close demo" onClick={onClose}>
+          ×
+        </button>
       </header>
 
       <div className="scene-tabs">
@@ -227,12 +236,10 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
         {scene.turns.map((t, i) => {
           const castMember = script.cast.find((c) => c.id === t.speaker)
           const isActive = i === turnIndex && playState !== 'stopped'
-          const isPast = i < turnIndex || (i === turnIndex && playState === 'stopped' && turnIndex > 0)
+          const isPast =
+            i < turnIndex || (i === turnIndex && playState === 'stopped' && turnIndex > 0)
           return (
-            <div
-              key={t.id}
-              className={`turn ${isActive ? 'active' : ''} ${isPast ? 'past' : ''}`}
-            >
+            <div key={t.id} className={`turn ${isActive ? 'active' : ''} ${isPast ? 'past' : ''}`}>
               <div className="speaker">
                 {castMember && <Bot kind={castMember.kind} />}
                 <span>{castMember?.name || t.speaker}</span>
@@ -244,9 +251,15 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="outcome">
-        <p><strong>Meet:</strong> {scene.meet}</p>
-        <p><strong>Opener:</strong> {scene.opener}</p>
-        <p className="code"><strong>Code:</strong> {scene.code}</p>
+        <p>
+          <strong>Meet:</strong> {scene.meet}
+        </p>
+        <p>
+          <strong>Opener:</strong> {scene.opener}
+        </p>
+        <p className="code">
+          <strong>Code:</strong> {scene.code}
+        </p>
       </div>
 
       <div className="controls">
@@ -284,9 +297,7 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
         </span>
       </div>
 
-      {!audioEnabled && (
-        <p className="hint">Audio disabled. Using visual playback only.</p>
-      )}
+      {!audioEnabled && <p className="hint">Audio disabled. Using visual playback only.</p>}
 
       <audio ref={audioRef} />
       <audio ref={nextAudioRef} preload="auto" />

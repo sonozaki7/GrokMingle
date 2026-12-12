@@ -61,6 +61,9 @@ export class Encounters {
     const e = this.active.get(id)
     return e && (e.a.id === id ? e.b.id : e.a.id)
   }
+  skipped(id: string, target: string) {
+    return !!this.passed.get(id)?.has(target)
+  }
   stop(id: string, skip = false) {
     const other = this.peer(id)
     if (!other) return

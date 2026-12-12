@@ -1,3 +1,4 @@
+import { base } from '../paths'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check, Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
 import type { Area, Room } from '../../shared/event'
@@ -24,7 +25,7 @@ export default function TeamDemo() {
           Grok<span>Mingle</span>
         </div>
         <div className="sim-label">Scripted simulation</div>
-        <a className="back" href="/">
+        <a className="back" href={base + '/'}>
           Open town <ArrowRight size={16} />
         </a>
       </nav>

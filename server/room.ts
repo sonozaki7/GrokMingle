@@ -1,6 +1,21 @@
+import { crossPaths, directed, missionSchema, type Companion } from './meet'
+type Store = { load(): unknown; save(value: unknown): void; clear(): void }
+const meetingCode = (a: string, b: string) =>
+  [a, b]
+    .sort()
+    .map((id) => id.slice(0, 3))
+    .join('-')
+    .toUpperCase()
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import { visibleCard, type Room, type Member, type Draft, type Capabilities } from '../shared/event'
+import {
+  suggestRoute,
+  visibleCard,
+  type Room,
+  type Member,
+  type Draft,
+  type Capabilities,
+} from '../shared/event'
 import { isConfigured as isExaConfigured } from './exa'
 import { isConfigured as isElevenLabsConfigured } from './elevenlabs'
 
@@ -20,7 +35,7 @@ const registration = profile.extend({
   autoChat: z.boolean().default(false),
   selfie: selfie.optional(),
 })
-type Resident = {
+type Resident = Companion & {
   card: Member
   until: number
   started: number
@@ -46,9 +61,153 @@ export class Party {
 
   private encounters = new Encounters()
 
+  private nextWalk = 0
+  private dirty = false
+  private forgetIntros(id: string) {
+    for (const r of this.members.values()) {
+      if (r.later)
+        r.later.introductions = r.later.introductions.filter(
+          (i) => i.peer !== id && r.card.id !== id,
+        )
+    }
+    this.dirty = true
+  }
+  steerRequest(key: string, now = Date.now()) {
+    const r = this.members.get(key)
+    if (!r) return null
+    return (r.request = { code: id(), until: now + 600000 })
+  }
+  steerReturn(code: unknown, value: unknown, now = Date.now()) {
+    if (typeof code !== 'string' || code.length !== 32) return false
+    const r = [...this.members.values()].find((r) => r.request?.code === code)
+    if (!r?.request || r.request.draft || r.request.until <= now) return false
+    const draft = missionSchema.safeParse(value)
+    if (!draft.success) return false
+    r.request.draft = draft.data
+    return true
+  }
+  steer(key: string, value: unknown, now = Date.now()) {
+    const r = this.members.get(key)
+    if (!r) return false
+    const draft = missionSchema.nullable().safeParse(value)
+    if (!draft.success) return false
+    r.request = undefined
+    r.mission = draft.data ?? undefined
+    // Guide the next encounter, not a conversation already in progress.
+    if (r.mission && r.card.roam) {
+      const to = suggestRoute(r.mission.goal, r.mission.topics).find((a) =>
+        r.card.route.includes(a),
+      )
+      if (to) r.started = now - r.card.route.indexOf(to) * dwellMs
+    }
+    this.dirty = true
+    return true
+  }
+  after(key: string, enabled: unknown, now = Date.now()) {
+    const r = this.members.get(key)
+    if (!r || typeof enabled !== 'boolean') return false
+    if (enabled) {
+      if (r.card.sharing.area === 'private') return false
+      if (!r.later) {
+        r.later = { until: now + 86400000, next: now + 12000, introductions: [] }
+        r.until = r.later.until
+      }
+    } else if (r.later) {
+      this.forgetIntros(r.card.id)
+      r.later = undefined
+      r.until = Math.min(r.until, now + 8 * 3600000)
+    }
+    this.dirty = true
+    return true
+  }
+  laterUntil(key?: string) {
+    if (key !== undefined) return this.members.get(key)?.later?.until ?? 0
+    let end = 0
+    for (const m of this.members.values()) end = Math.max(end, m.later?.until ?? 0)
+    return end
+  }
+  private recap(r: Resident) {
+    const later = r.later
+    return {
+      until: later?.until ?? 0,
+      introductions: (later?.introductions ?? []).flatMap((i) => {
+        const other = [...this.members.values()].find((m) => m.card.id === i.peer)
+        if (!other?.later) return []
+        const { id, alias, kind } = other.card
+        const invited = !!this.hellos.get(r.card.id)?.has(id)
+        const received = !!this.hellos.get(id)?.has(r.card.id)
+        const meeting = invited && received ? meetingCode(r.card.id, id) : ''
+        const link = meeting && other.card.sharing.link === 'mutual' ? other.card.link : ''
+        return [
+          {
+            id,
+            alias,
+            kind,
+            area: i.area,
+            lines: i.lines,
+            mineFirst: i.mineFirst,
+            invited,
+            received,
+            meeting,
+            ...(link ? { link } : {}),
+          },
+        ]
+      }),
+    }
+  }
+  // Only opt-ins survive a restart. Never save photos, live chats, presenter
+  // cookies, QR credentials, draft codes, third-party summaries or private prose.
+  save(store: Store) {
+    if (!this.dirty) return
+    const residents = [...this.members].filter(([, r]) => r.later)
+    if (!residents.length) store.clear()
+    else {
+      const opted = new Set(residents.map(([, r]) => r.card.id))
+      store.save(
+        residents.map(([key, r]) => {
+          const card = { ...r.card, projectHighlights: null }
+          for (const field of ['spark', 'ask', 'offer', 'link'] as const)
+            if (card.sharing[field] === 'private') card[field] = ''
+          return {
+            key,
+            card,
+            later: r.later,
+            mission: r.mission,
+            started: r.started,
+            autoChat: r.autoChat,
+            hellos: [...(this.hellos.get(card.id) ?? [])].filter((id) => opted.has(id)),
+          }
+        }),
+      )
+    }
+    this.dirty = false
+  }
+  restore(store: Store, now = Date.now()) {
+    const data = store.load()
+    if (!Array.isArray(data)) return
+    // Authenticated private snapshots, never submitted by a browser.
+    for (const item of data) {
+      const { key, card, later, mission, started, autoChat, hellos } = item
+      this.members.set(key, {
+        card,
+        later,
+        mission,
+        started,
+        autoChat,
+        seen: now - awayMs,
+        until: later.until,
+      })
+      this.hellos.set(card.id, new Set(hellos))
+    }
+    this.expire(now)
+    this.save(store)
+  }
+
   expire(now = Date.now()) {
     for (const [k, v] of this.members) {
-      if (v.until <= now || now - v.seen >= purgeMs) this.leave(k)
+      if (v.request && v.request.until <= now) v.request = undefined
+      if (v.later && now - v.seen >= purgeMs) v.selfie = undefined
+      if (v.until <= now || (!v.later && now - v.seen >= purgeMs)) this.leave(k)
       else if (now - v.seen >= awayMs) this.encounters.stop(v.card.id)
     }
     for (const [k, v] of this.pending) if (v.until <= now) this.pending.delete(k)
@@ -57,7 +216,7 @@ export class Party {
   touch(key: string, now = Date.now()) {
     const r = this.members.get(key)
     if (!r) return
-    if (r.until <= now || now - r.seen >= purgeMs) return this.leave(key)
+    if (r.until <= now || (!r.later && now - r.seen >= purgeMs)) return this.leave(key)
     if (now - r.seen >= awayMs) this.encounters.stop(r.card.id)
     r.seen = now
   }
@@ -65,9 +224,25 @@ export class Party {
     this.expire(now)
     const online = [...this.members.values()].filter((m) => m.autoChat && now - m.seen < awayMs)
     this.encounters.tick(
-      online.map((r) => locationOf(r, now)),
+      online.map((r) => directed(locationOf(r, now), r.mission)),
       now,
     )
+    if (now >= this.nextWalk) {
+      this.nextWalk = now + 5000
+      const walkers = [...this.members.values()].flatMap((r) =>
+        r.later ? [{ card: directed(locationOf(r, now), r.mission), later: r.later }] : [],
+      )
+      if (
+        crossPaths(
+          walkers,
+          now,
+          (a, b) =>
+            this.encounters.skipped(a, b) ||
+            !!(this.hellos.get(a)?.has(b) && this.hellos.get(b)?.has(a)),
+        )
+      )
+        this.dirty = true
+    }
   }
   chat(key: string, target: string, now = Date.now()) {
     this.expire(now)
@@ -96,6 +271,7 @@ export class Party {
       if (!target || this.encounters.peer(m.card.id) !== target) return false
       this.encounters.stop(m.card.id, true)
     } else if (action === 'pause' || action === 'resume') {
+      this.dirty = true
       m.autoChat = action === 'resume'
       if (!m.autoChat) this.encounters.stop(m.card.id)
     } else return false
@@ -134,6 +310,11 @@ export class Party {
       ...(resident
         ? {
             autoChat: resident.autoChat,
+            afterparty: this.recap(resident),
+            mission: resident.mission,
+            steering: resident.request
+              ? { until: resident.request.until, draft: resident.request.draft }
+              : undefined,
             hasSelfie: !!resident.selfie,
             encounter: this.encounters.peer(resident.card.id),
           }
@@ -159,13 +340,7 @@ export class Party {
               const invited = !!this.hellos.get(me.id)?.has(c.id)
               const received = !!this.hellos.get(c.id)?.has(me.id)
               const mutual = invited && received
-              const meeting = mutual
-                ? [me.id, c.id]
-                    .sort()
-                    .map((id) => id.slice(0, 3))
-                    .join('-')
-                    .toUpperCase()
-                : ''
+              const meeting = mutual ? meetingCode(me.id, c.id) : ''
               return {
                 id: c.id,
                 ...visibleCard(c, !!mutual),
@@ -179,12 +354,14 @@ export class Party {
   }
   hello(key: string, target: string, want: boolean, now = Date.now()) {
     this.expire(now)
-    const card = this.members.get(key)?.card
+    const owner = this.members.get(key)
+    const card = owner?.card
+    const introduced = owner?.later?.introductions.some((i) => i.peer === target)
     if (
       !card ||
       target === card.id ||
       ![...this.members.values()].some(
-        ({ card, seen }) => card.id === target && now - seen < awayMs,
+        ({ card, seen }) => card.id === target && (introduced || now - seen < awayMs),
       )
     )
       return false
@@ -199,6 +376,7 @@ export class Party {
       }
     }
     this.hellos.set(card.id, ids)
+    this.dirty = true
     return true
   }
   join(key: string, body: unknown) {
@@ -245,7 +423,7 @@ export class Party {
     this.members.set(key, {
       card,
       started,
-      until: prior?.until ?? now + 8 * 60 * 60 * 1000,
+      until: Math.min(prior?.until ?? Infinity, now + 8 * 60 * 60 * 1000),
       seen: now,
       autoChat,
       selfie: selfie ?? prior?.selfie,
@@ -260,11 +438,13 @@ export class Party {
     const route = member.card.route
     const index = route.indexOf(next.data)
     if (index < 0 || (roam && route.length < 2)) return false
+    this.dirty = true
     member.card = { ...member.card, area: next.data, roam }
     member.started = Date.now() - index * dwellMs
     return true
   }
   private clearHellos(id: string) {
+    this.forgetIntros(id)
     this.encounters.stop(id)
     this.hellos.delete(id)
     for (const ids of this.hellos.values()) ids.delete(id)
