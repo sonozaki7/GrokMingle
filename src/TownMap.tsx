@@ -1,3 +1,4 @@
+import { townArt } from './art'
 import {
   useEffect,
   useLayoutEffect,
@@ -12,16 +13,27 @@ import {
 import { Focus, Minus, Pause, Play, Plus, UsersRound, X, Hand, MapPin } from 'lucide-react'
 import { areas, event, suggestRoute, type Area, type Room, type Visitor } from '../shared/event'
 import Bot from './Bot'
+import { BotFinder } from './BotFinder'
 import Market from './Market'
 import { Hills, Scenery } from './Scenery'
-import { box, width, height, positionBots, spot, walk, type Point, type Sprite } from './world'
+import {
+  box,
+  width,
+  height,
+  groupLimit,
+  mapCrowd,
+  spot,
+  walk,
+  type Point,
+  type Sprite,
+} from './world'
 import './town.css'
 
 const center = { x: width / 2, y: height / 2, zoom: 1 }
 type Camera = typeof center
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max))
 function bound({ x, y, zoom }: Camera) {
-  zoom = clamp(zoom, 1, 4)
+  zoom = clamp(zoom, 1, 8)
   const dx = width / (2 * zoom),
     dy = height / (2 * zoom)
   return { zoom, x: clamp(x, dx, width - dx), y: clamp(y, dy, height - dy) }
@@ -135,14 +147,14 @@ const Landmarks = memo(function Landmarks() {
         position="taxi-secret"
         story="Chiang Mai’s red trucks are shared rides. Ask a travel buddy: mountains before breakfast, or street food after sunset?"
       >
-        <img src="/town/taxi.webp" alt="" />
+        <img src={townArt('taxi')} alt="" />
       </Secret>
       <Secret
         name="Tea break"
         position="tea-secret"
         story="A little nod to the tea bag in Marie’s hand. Trade a favorite song, photo or weekend hobby over a cup."
       >
-        <img src="/town/tea.webp" alt="" />
+        <img src={townArt('tea')} alt="" />
       </Secret>
       <Market />
       <Secret
@@ -174,7 +186,7 @@ function Resident({
     const last = prev.current
     prev.current = bot
     const el = node.current!
-    if (still) {
+    if (still || bot.size < 40 || last.size < 40) {
       el.getAnimations().forEach((a) => a.cancel())
       return
     }
@@ -202,7 +214,7 @@ function Resident({
     <button
       ref={node}
       type="button"
-      className="resident"
+      className={bot.size < 40 ? 'resident dense' : 'resident'}
       style={style}
       aria-label={'Follow ' + (bot.alias || event.bots[bot.kind] + ' bot')}
       aria-pressed={follow}
@@ -222,11 +234,22 @@ const labels: Record<Area, [number, number]> = {
   hobbies: [1030, 584],
 }
 const entries = Object.keys(spot) as Area[]
+const dressRehearsal = new URLSearchParams(location.search).get('demo') === '150'
+const sampleCrowd = Array.from({ length: 150 - demo.length }, (_, i) => ({
+  id: 'extra-' + i,
+  alias: 'Guest ' + (i + demo.length + 1),
+  kind: i % event.bots.length,
+  area: entries[(i + 1) % entries.length],
+}))
 
 export default function TownMap({ room, personal = false }: { room: Room; personal?: boolean }) {
   const owner = personal ? room.me : null
   const [camera, setCamera] = useState<Camera>(() =>
-    window.innerWidth < 600 ? { x: 600, y: 233, zoom: 1.68 } : center,
+    owner
+      ? { ...center, zoom: 2.8 }
+      : window.innerWidth < 600
+        ? { x: 600, y: 233, zoom: 1.68 }
+        : center,
   )
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(
@@ -256,13 +279,14 @@ export default function TownMap({ room, personal = false }: { room: Room; person
     return () => clearInterval(timer)
   }, [preview, still])
   let people: Visitor[] = preview ? previewAt(tick) : room.visitors
+  if (preview && dressRehearsal) people = people.concat(sampleCrowd)
   // The owner's view is private. The projector never asks for a member card.
   if (owner)
     people = [
       ...people.filter((p) => p.id !== owner.mapId),
       { id: owner.mapId, alias: 'You', kind: owner.kind, area: owner.area },
     ]
-  const bots = positionBots(people)
+  const { bots, counts, grouped } = mapCrowd(people, place, [selected, owner?.mapId ?? ''])
   const chosen = bots.find((bot) => bot.id === selected)
   useEffect(() => {
     if (selected && !chosen) setSelected('')
@@ -303,22 +327,29 @@ export default function TownMap({ room, personal = false }: { room: Room; person
     setSelected('')
     setPlace(area)
     const { x, y } = spot[area]
+    const crowded = (counts.get(area) ?? 0) > groupLimit
     setCamera(
-      bound({ x, y: y - 114, zoom: area === 'business' || area === 'hobbies' ? 2.48 : 1.72 }),
+      crowded
+        ? bound({ x, y, zoom: 3.65 })
+        : bound({ x, y: y - 114, zoom: area === 'business' || area === 'hobbies' ? 2.48 : 1.72 }),
     )
+  }
+  function track(bot: Visitor) {
+    setPlace(undefined)
+    setCamera(bound({ ...spot[bot.area], zoom: 2.5 }))
+    setSelected(bot.id)
   }
   function follow(bot: Sprite) {
     if (chosen?.id === bot.id) {
       move(active)
       return
     }
-    setPlace(undefined)
-    setCamera(bound({ ...bot, zoom: 2.25 }))
-    setSelected(bot.id)
+    track(bot)
   }
   function zoom(by: number) {
     const next = bound({ ...active, zoom: active.zoom + by })
     if (next.zoom === 1) move(center)
+    else if (place && next.zoom < 1.7) move(next)
     else setCamera(next)
   }
   function keys(e: KeyboardEvent<HTMLDivElement>) {
@@ -376,11 +407,19 @@ export default function TownMap({ room, personal = false }: { room: Room; person
     }
     const { x, y } = d.start
     const zoom = d.start.zoom === 1 ? 1.48 : d.start.zoom
-    move({
+    const next = bound({
       x: x - (dx * width) / e.currentTarget.clientWidth / zoom,
       y: y - (dy * height) / e.currentTarget.clientHeight / zoom,
       zoom,
     })
+    if (
+      place &&
+      zoom >= 1.7 &&
+      Math.abs(next.x - spot[place].x) < width / zoom / 2 &&
+      Math.abs(next.y - spot[place].y) < height / zoom / 2
+    )
+      setCamera(next)
+    else move(next)
   }
   function up(e: PointerEvent<HTMLDivElement>) {
     if (drag.current?.id !== e.pointerId) return
@@ -393,11 +432,15 @@ export default function TownMap({ room, personal = false }: { room: Room; person
       <div className="map-tools">
         <div className="count">
           <UsersRound size={16} />
-          {preview ? 'Sample bots' : room.total + ' joined'}
+          {preview ? (dressRehearsal ? '150 sample bots' : 'Sample bots') : room.total + ' joined'}
         </div>
-        <span className="move-hint">
-          <Hand size={15} /> Drag to explore
-        </span>
+        {grouped ? (
+          <BotFinder people={people} follow={track} />
+        ) : (
+          <span className="move-hint">
+            <Hand size={15} /> Drag to explore
+          </span>
+        )}
         <label className="find-place">
           <MapPin size={16} />
           <select
@@ -466,7 +509,13 @@ export default function TownMap({ room, personal = false }: { room: Room; person
               <button
                 key={area}
                 className="waypoint"
-                aria-label={'Explore ' + areas[area] + ' · ' + spot[area].title}
+                aria-label={
+                  'Explore ' +
+                  areas[area] +
+                  ' · ' +
+                  spot[area].title +
+                  (grouped ? ' · ' + (counts.get(area) ?? 0) + ' bots' : '')
+                }
                 style={{
                   left: (labels[area][0] / width) * 100 + '%',
                   top: (labels[area][1] / height) * 100 + '%',
@@ -474,6 +523,7 @@ export default function TownMap({ room, personal = false }: { room: Room; person
                 onClick={() => visit(area)}
               >
                 {areas[area]}
+                {grouped && <span>{counts.get(area) ?? 0}</span>}
               </button>
             ))}
             {bots.map((bot) => (
@@ -499,19 +549,24 @@ export default function TownMap({ room, personal = false }: { room: Room; person
             </>
           ) : place ? (
             <>
-              <b>{spot[place].title}</b> · {spot[place].question}
+              <b>{spot[place].title}</b> ·{' '}
+              {grouped ? (counts.get(place) ?? 0) + ' on the map' : spot[place].question}
             </>
+          ) : !people.length ? (
+            'Bots appear here when their owners opt in.'
+          ) : grouped ? (
+            'Tap a sign to see all bots there.'
           ) : (
             'Tap a bot to follow it, or a sign to visit.'
           )}
         </div>
         <div className="camera-buttons">
-          {owner && (
+          {owner && chosen?.id !== owner.mapId && (
             <button
               className="soft follow-me"
               onClick={() => follow(bots.find((b) => b.id === owner.mapId)!)}
             >
-              {chosen?.id === owner.mapId ? 'Unfollow' : 'Find me'}
+              Find me
             </button>
           )}
           <button
@@ -525,7 +580,7 @@ export default function TownMap({ room, personal = false }: { room: Room; person
           <button
             className="icon"
             aria-label="Zoom in"
-            disabled={active.zoom >= 4}
+            disabled={active.zoom >= 8}
             onClick={() => zoom(0.5)}
           >
             <Plus />

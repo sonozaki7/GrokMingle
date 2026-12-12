@@ -146,6 +146,7 @@ export type Member = Card & { id: string; mapId: string }
 export type Room = {
   visitors: Visitor[]
   total: number
+  lanterns?: number
   me: Member | null
   others: (VisibleCard & { id: string; invited: boolean; meeting: string })[]
   paired: boolean

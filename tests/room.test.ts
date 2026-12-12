@@ -482,3 +482,13 @@ test('roaming honors an approved starting point; unpublishing a name breaks the 
   assert.notEqual(anon.id, first.id)
   assert.equal(anon.alias, '')
 })
+
+test('a quick setup can skip availability and meetup style without guessing them', () => {
+  const p = new Party()
+  pair(p, 'a')
+  assert.ok(p.join('a', { ...sample, time: 'Any time', mode: '' }))
+  assert.ok(p.join('a', { ...sample, time: '', mode: 'Any way' }))
+  assert.equal(p.join('a', { ...sample, time: '', mode: '' }), null)
+  assert.equal(p.snapshot('a', '', '').me?.time, '')
+  assert.equal(p.snapshot('a', '', '').me?.mode, '')
+})

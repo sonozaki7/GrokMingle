@@ -16,10 +16,11 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/nunito'
 import './style.css'
 import TownMap from './TownMap'
+import People from './People'
 import { Join, Details } from './Join'
 import { BotReply, Connect } from './Connect'
 import { areas, event, type Area, type Room } from '../shared/event'
-import { api, errorText } from './api'
+import { api, errorText, refreshRoom, watchRoom } from './api'
 
 function Town({ room }: { room: Room }) {
   const [full, setFull] = useState(false)
@@ -54,6 +55,12 @@ function Town({ room }: { room: Room }) {
             Welcome to <em>{event.town}</em>
           </h1>
         </div>
+        {room.lanterns !== undefined && (
+          <span role="status" className="lantern-total">
+            <span aria-hidden="true">🏮</span> {room.lanterns} mutual{' '}
+            {room.lanterns === 1 ? 'hello' : 'hellos'}
+          </span>
+        )}
         {document.fullscreenEnabled && (
           <button
             className="outline"
@@ -74,7 +81,7 @@ function Town({ room }: { room: Room }) {
             <QrCode size={17} /> Afterparty pass
           </div>
           <h2>Bring your bot</h2>
-          <p>Connect Grok Bot, choose your stops and meet people along the way.</p>
+          <p>Connect Grok Bot, pick a goal and meet people along the way.</p>
           <div className="code" ref={code}>
             <QRCodeSVG
               title="Join the Chiang Mai room"
@@ -160,17 +167,6 @@ function Directory({
     }
   }
   const me = room.me!
-  const sorted = room.others
-    .map((c) => {
-      // Only the current person's browser can use their private preferences.
-      // Never match on data that the other person has not shared with them.
-      const common = (c.topics ?? []).filter((t) => me.topics.includes(t))
-      const here = c.area === me.area
-      const sameGoal = c.goal === me.goal
-      const score = Number(here) * 4 + common.length * 2 + Number(sameGoal)
-      return { c, common, here, sameGoal, score }
-    })
-    .sort((a, b) => Number(!!b.c.meeting) - Number(!!a.c.meeting) || b.score - a.score)
   return (
     <main className="sheet directory">
       <div className="eyebrow">
@@ -186,13 +182,6 @@ function Directory({
           {me.roam &&
             ' · Next: ' + areas[me.route[(me.route.indexOf(me.area) + 1) % me.route.length]]}
         </p>
-        <p>
-          {me.project
-            ? me.showName
-              ? 'Your nickname, bot and location are public.'
-              : 'Your bot and location are public without your nickname.'
-            : 'Only you see your bot on this map.'}
-        </p>
         {me.route.length > 1 && (
           <>
             <div className="row">
@@ -200,8 +189,8 @@ function Directory({
                 {me.roam ? 'Stay here' : 'Resume route'}
               </button>
             </div>
-            <fieldset>
-              <legend>Stop at a different place</legend>
+            <details>
+              <summary>Change stop</summary>
               <div className="row">
                 {me.route
                   .filter((area) => area !== me.area)
@@ -216,7 +205,7 @@ function Directory({
                     </button>
                   ))}
               </div>
-            </fieldset>
+            </details>
           </>
         )}
       </div>
@@ -224,6 +213,14 @@ function Directory({
       <details>
         <summary>Your card · {me.alias}</summary>
         <Details card={me} />
+        <p>
+          {me.project
+            ? me.showName
+              ? 'Your nickname, bot and location are public.'
+              : 'Your bot and location are public without your nickname.'
+            : 'Only you see your bot on this map.'}
+        </p>
+
         <p>Route: {me.route.map((a) => areas[a]).join(' → ')}</p>
         <p>This is your private view. Edit your card to review who sees each answer.</p>
       </details>
@@ -240,37 +237,7 @@ function Directory({
           Remove my card and leave
         </button>
       )}
-      <h2>People to meet</h2>
-      <p role="status">
-        {sorted.length
-          ? 'Mutual hellos come first, then nearby people and shared interests. Only you decide who to say hello to.'
-          : 'You’re first! New cards appear here as people join.'}
-      </p>
-      {sorted.map(({ c, common, here, sameGoal }) => (
-        <section key={c.id}>
-          {(here || common.length > 0 || sameGoal) && (
-            <h3>
-              {[
-                here ? 'Also in ' + areas[me.area] : '',
-                common.length ? 'Both into ' + common.join(' + ') : '',
-                sameGoal ? 'Same goal' : '',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </h3>
-          )}
-          <Details card={c} />
-          {c.meeting && (
-            <p className="match" role="status">
-              You both said hello! Find each other by the coffee table with the same lantern code:{' '}
-              <b>{c.meeting}</b>
-            </p>
-          )}
-          <button className="soft" onClick={() => hello(c.id, !c.invited)}>
-            {!c.invited ? 'Say hello' : c.meeting ? 'Disconnect' : 'Hello sent · Undo'}
-          </button>
-        </section>
-      ))}
+      <People room={room} hello={hello} />
     </main>
   )
 }
@@ -280,27 +247,39 @@ function App() {
   const [editing, setEditing] = useState(false)
   const [notice, setNotice] = useState('')
   const seq = useRef(0)
+  const tag = useRef('')
+  const pending = useRef(false)
   const refresh = useCallback(async () => {
     const n = ++seq.current
+    pending.current = true
     try {
-      const data = await api<Room>(location.pathname.startsWith('/join') ? 'room' : 'square')
+      const update = await refreshRoom(tag.current)
       if (n === seq.current) {
-        setRoom(data)
+        if (update) {
+          tag.current = update.tag
+          setRoom(update.room)
+        }
         setError('')
       }
     } catch (err) {
       if (n === seq.current) setError(errorText(err))
+    } finally {
+      if (n === seq.current) pending.current = false
     }
   }, [])
   useEffect(() => {
+    const stop = watchRoom(refresh)
+    if (stop) return stop
     void refresh()
-    const timer = setInterval(() => {
-      if (!document.hidden) void refresh()
-    }, 3000)
-    document.addEventListener('visibilitychange', refresh)
+    // Don't stack slow requests or keep 150 phones in lockstep after a QR scan.
+    const poll = () => {
+      if (!document.hidden && !pending.current) void refresh()
+    }
+    const timer = setInterval(poll, 2800 + Math.random() * 400)
+    document.addEventListener('visibilitychange', poll)
     return () => {
       clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
+      document.removeEventListener('visibilitychange', poll)
     }
   }, [refresh])
   const join = location.pathname.startsWith('/join')
@@ -313,6 +292,7 @@ function App() {
     try {
       await api('leave', {})
       setNotice('Your card was removed.')
+      tag.current = ''
       setRoom(undefined)
       await finish()
     } catch (err) {
@@ -359,7 +339,15 @@ function App() {
       ) : !room.paired ? (
         <Connect botUrl={room.publicBotUrl} refresh={refresh} />
       ) : room.me && !editing ? (
-        <Directory editRefresh={refresh} room={room} edit={() => setEditing(true)} leave={leave} />
+        <Directory
+          editRefresh={refresh}
+          room={room}
+          edit={() => {
+            window.scrollTo(0, 0)
+            setEditing(true)
+          }}
+          leave={leave}
+        />
       ) : (
         <Join room={room} finish={finish} />
       )}

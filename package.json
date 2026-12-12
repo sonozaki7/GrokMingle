@@ -1,6 +1,6 @@
 {
   "name": "grokmingle",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,11 +12,13 @@
     "start": "tsx server/index.ts",
     "party": "npm run build && npm start -- --lan",
     "test": "tsx --test tests/*.test.ts",
-    "prepare": "node scripts/contributors.mjs install"
+    "prepare": "node scripts/contributors.mjs install",
+    "rehearse": "node scripts/rehearse.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
+    "compression": "^1.8.2",
     "express": "^5.3.0",
     "lucide-react": "^1.90.0",
     "qrcode.react": "^4.2.0",
@@ -26,6 +28,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",

@@ -101,3 +101,8 @@
   width: 33%;
   filter: drop-shadow(0 3px 0 #6738184d);
 }
+@media (max-width: 900px) {
+  .souvenir {
+    background-image: url('/town/compact/square.webp');
+  }
+}

@@ -1,3 +1,4 @@
+import { townArt } from './art'
 import { useRef, useState } from 'react'
 import {
   Flag,
@@ -19,6 +20,7 @@ import {
   Coffee,
   CupSoda,
   Flower,
+  Flower2,
   HeartHandshake,
 } from 'lucide-react'
 import { banners, type Banner } from './banners'
@@ -44,6 +46,7 @@ const marks: Record<string, LucideIcon> = {
   'Monsoon Tea': CupSoda,
   'Amazing Thailand': Flower,
   'AI Humans': HeartHandshake,
+  'Pratintip Artist Perfumes': Flower2,
 }
 
 const hosts = [
@@ -53,32 +56,6 @@ const hosts = [
   { name: 'Cliffton', x: 756, y: 234, hint: 'Green sweatshirt, notebook tucked under one arm.' },
 ]
 type Host = (typeof hosts)[number]
-// One permanent stand per sponsor, distributed across both riverbanks.
-const stands = [
-  [288, 243],
-  [400, 293],
-  [800, 293],
-  [431, 389],
-  [769, 389],
-  [53, 230],
-  [36, 383],
-  [299, 380],
-  [905, 242],
-  [1157, 242],
-  [902, 380],
-  [1161, 380],
-  [456, 547],
-  [552, 547],
-  [648, 547],
-  [744, 547],
-  [427, 627],
-  [506, 627],
-  [585, 627],
-  [664, 627],
-  [743, 627],
-  [900, 586],
-]
-
 export function Poster({ item }: { item: Banner }) {
   const { paper, ink, accent, lines, name } = item
   const Mark = marks[name] ?? Flag
@@ -173,13 +150,13 @@ export default function Market() {
   }
   return (
     <>
-      {banners.map((item, i) => (
+      {banners.map((item) => (
         <button
           key={item.name}
           className="stand"
           aria-label={item.name + ' banner'}
           aria-haspopup="dialog"
-          style={box(stands[i][0], stands[i][1], 43, 82)}
+          style={box(item.x, item.y, 43, 82)}
           onClick={() => show(item)}
         >
           <Poster item={item} />
@@ -195,7 +172,7 @@ export default function Market() {
           onClick={() => show(host)}
         >
           <span className="npc-name">{host.name}</span>
-          <img src={'/town/' + host.name.toLowerCase() + '.webp'} alt="" />
+          <img src={townArt(host.name.toLowerCase())} alt="" />
         </button>
       ))}
       <dialog
@@ -218,11 +195,7 @@ export default function Market() {
                 </div>
                 <div className="souvenir">
                   {(found.length === hosts.length ? hosts : [detail]).map((h) => (
-                    <img
-                      key={h.name}
-                      src={'/town/' + h.name.toLowerCase() + '.webp'}
-                      alt={h.name}
-                    />
+                    <img key={h.name} src={townArt(h.name.toLowerCase())} alt={h.name} />
                   ))}
                 </div>
                 <h2 id="discovery-name">You found {detail.name}!</h2>

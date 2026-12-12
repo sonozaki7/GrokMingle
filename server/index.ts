@@ -1,4 +1,5 @@
 import express from 'express'
+import compression from 'compression'
 import { createServer as httpServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { Party, ownerKey } from './room'
@@ -25,6 +26,7 @@ if (process.env.PUBLIC_ORIGIN && !roomOrigin.startsWith('https://'))
   throw Error('Set PUBLIC_ORIGIN to the public HTTPS origin.')
 const app = express()
 app.disable('x-powered-by')
+app.use(compression({ level: 2 }))
 app.use((_req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff',
@@ -64,9 +66,12 @@ app.use('/api', (req, res, next) => {
 app.get('/api/square', (_, res) =>
   res.json(party.snapshot('', roomOrigin + '/join', roomOrigin + '/bot')),
 )
-app.get('/api/room', (_, res) =>
-  res.json(party.snapshot(res.locals.key, roomOrigin + '/join', roomOrigin + '/bot')),
-)
+app.get('/api/room', (_, res) => {
+  const room = party.snapshot(res.locals.key, roomOrigin + '/join', roomOrigin + '/bot')
+  // Phones awaiting a reply or still making a card don't render the crowd.
+  if (!room.me) room.visitors = []
+  res.vary('X-Participant').json(room)
+})
 app.post('/api/join', (req, res) => {
   const error = party.join(res.locals.key, req.body)
   if (error) return res.status(400).json({ error })
@@ -110,6 +115,10 @@ if (dev) {
   })
   app.use(vite.middlewares)
 } else {
+  // Cache only public art and fingerprinted build files, never the HTML or guest data.
+  app.use('/assets', express.static('dist/assets', { maxAge: '1y', immutable: true }))
+  app.use('/town', express.static('dist/town', { maxAge: '1h' }))
+  app.use('/grok-bot', express.static('dist/grok-bot', { maxAge: '1h' }))
   app.use(express.static('dist'))
   app.get(['/join', '/bot', '/town'], (_, res) => res.sendFile('index.html', { root: 'dist' }))
 }

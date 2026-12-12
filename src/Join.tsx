@@ -1,5 +1,23 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, Check, Dices, Eye, Link2 } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Dices,
+  EyeOff,
+  HeartHandshake,
+  Lightbulb,
+  MessageCircleHeart,
+  Plane,
+  Palette,
+  Pencil,
+  Rocket,
+  Sparkles,
+  Users,
+  BriefcaseBusiness,
+  LockKeyhole,
+  MapPin,
+} from 'lucide-react'
 import {
   areas,
   defaultSharing,
@@ -18,24 +36,34 @@ import { api, blank, errorText } from './api'
 import './sharing.css'
 
 const areaIds = Object.keys(areas) as Area[]
-const memberFields = ['goal', 'topics', 'area', 'offer', 'ask', 'spark', 'time', 'mode'] as const
+const goalTiles = {
+  'New friends': ['New friends', MessageCircleHeart],
+  'A collaborator': ['Team up', Users],
+  'A travel buddy': ['Travel buddy', Plane],
+  'A hobby partner': ['Hobby pals', Palette],
+  'Product feedback': ['Feedback', Lightbulb],
+  'A mentor': ['Find a mentor', HeartHandshake],
+  'A project to join': ['Join a project', Rocket],
+  'A business connection': ['Business', BriefcaseBusiness],
+} as const satisfies Record<(typeof event.goals)[number], [string, typeof Users]>
+const art: Record<Area, string> = {
+  friends: 'cafe',
+  builders: 'campus',
+  business: 'room',
+  travel: 'taxi',
+  hobbies: 'tea',
+}
 const shareLabels: Record<keyof Sharing, string> = {
   goal: 'Goal',
   topics: 'Topics',
   area: 'Area',
-  offer: 'I can help with',
-  ask: "I'd love help with",
-  spark: 'Ask me about',
-  time: 'When I’m free',
-  mode: 'How we meet',
+  offer: 'Offer',
+  ask: 'Request',
+  spark: 'Icebreaker',
+  time: 'Availability',
+  mode: 'Meetup style',
   link: 'Profile link',
 }
-const audienceName: Record<Audience, string> = {
-  private: 'Private',
-  mutual: 'Mutual',
-  members: 'Members',
-}
-
 type StopPlan = { route: Area[]; roam: boolean }
 function planKey(goal: string, topics: string[]) {
   return goal + '\n' + [...topics].sort().join('\n')
@@ -109,76 +137,6 @@ export function Details({ card }: { card: VisibleCard }) {
     </article>
   )
 }
-function Choices({
-  label,
-  items,
-  value,
-  pick,
-}: {
-  label: string
-  items: readonly string[]
-  value: string[]
-  pick: (item: string) => void
-}) {
-  return (
-    <fieldset>
-      <legend>{label}</legend>
-      <div className="row">
-        {items.map((item) => (
-          <button
-            key={item}
-            className="chip"
-            type="button"
-            aria-pressed={value.includes(item)}
-            onClick={() => pick(item)}
-          >
-            {value.includes(item) && <Check size={15} />}
-            {item}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-function AudienceField<T extends Audience>({
-  name,
-  label,
-  value,
-  options,
-  onPick,
-  note,
-}: {
-  name: string
-  label: string
-  value: T
-  options: readonly T[]
-  onPick: (option: T) => void
-  note?: string
-}) {
-  return (
-    <fieldset className="share">
-      <legend className="sr-only">{label}</legend>
-      <div className="share-line">
-        <span aria-hidden="true">{label}</span>
-        <div className="share-options">
-          {options.map((option) => (
-            <label key={option} className="share-option">
-              <input
-                type="radio"
-                name={'audience-' + name}
-                value={option}
-                checked={value === option}
-                onChange={() => onPick(option)}
-              />
-              {audienceName[option]}
-            </label>
-          ))}
-        </div>
-      </div>
-      {note && <p className="hint">{note}</p>}
-    </fieldset>
-  )
-}
 export function Join({ room, finish }: { room: Room; finish: () => Promise<void> }) {
   const [form, setForm] = useState<Card>(() => {
     const base = { ...blank, ...(room.me ?? room.firstDraft) }
@@ -197,6 +155,9 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
       },
     }
   })
+  const [editingIntro, setEditingIntro] = useState(false)
+  const [sharingOpen, setSharingOpen] = useState(false)
+  const [routingOpen, setRoutingOpen] = useState(false)
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -227,25 +188,35 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
   }
   function move(to: number) {
     setStep(to)
+    setSharingOpen(false)
+    setRoutingOpen(false)
     setError('')
     setConsent(false)
-    requestAnimationFrame(() => document.querySelector('h1')?.focus())
+    window.scrollTo(0, 0)
+    requestAnimationFrame(() => document.querySelector('h1')?.focus({ preventScroll: true }))
   }
   async function next(e: FormEvent) {
     e.preventDefault()
     if (sending) return
     if (step === 0) {
-      if (!form.alias.trim() || !form.goal)
-        return setError('Add a nickname and choose what you’re looking for.')
+      if (!form.alias.trim()) return setError('Add a nickname or roll the dice.')
+      if (form.offer.trim().length < 3 || form.ask.trim().length < 3) {
+        setEditingIntro(true)
+        return setError('Tell us a little more about what you can offer and need.')
+      }
+      if (form.link) {
+        try {
+          const link = new URL(form.link)
+          if (link.protocol !== 'https:' || link.username || link.password) throw Error()
+        } catch {
+          return setError('Use a public https:// link without login details or leave it blank.')
+        }
+      }
       return move(1)
     }
     if (step === 1) {
-      if (form.offer.trim().length < 3 || form.ask.trim().length < 3)
-        return setError('Tell us a little more about what you can offer and need.')
-      if (!form.topics.length || !form.mode || !form.time)
-        return setError('Choose a topic, a time and how you prefer to meet.')
-      if (form.link && !/^https:\/\//i.test(form.link))
-        return setError('Use a public https:// link or leave it blank.')
+      if (!form.goal || !form.topics.length)
+        return setError('Pick a goal and at least one interest.')
       const sig = planKey(form.goal, form.topics)
       if (sig !== plan.applied) {
         const known = plan.plans[sig]
@@ -284,6 +255,10 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
       })
       await finish()
     } catch (err) {
+      if (errorText(err).includes('nickname')) {
+        move(0)
+        requestAnimationFrame(() => document.getElementById('nickname')?.focus())
+      }
       setError(errorText(err))
     } finally {
       setSending(false)
@@ -291,6 +266,7 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
   }
   const preview: Card = {
     ...form,
+    alias: form.alias.trim(),
     area: form.route[0] ?? form.area,
     roam: form.roam && form.route.length > 1,
   }
@@ -304,327 +280,378 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
         membersSee[field] === undefined,
     )
     .map((field) => shareLabels[field])
-  const keptPrivate = shareKeys
-    .filter((field) => filled(preview, field) && preview.sharing[field] === 'private')
-    .map((field) => shareLabels[field])
   const staying = !preview.roam || form.route.length < 2
+  const mapChoice = !form.project ? 'Off map' : form.showName ? 'Bot + name' : 'Bot only'
   return (
-    <main className="sheet">
-      <div className="progress" aria-label={'Step ' + (step + 1) + ' of 3'}>
+    <main className="sheet setup">
+      <div className="progress" role="img" aria-label={'Step ' + (step + 1) + ' of 3'}>
         {[0, 1, 2].map((i) => (
           <span key={i} className={i <= step ? 'reached' : ''} />
         ))}
       </div>
-      <div className="eyebrow">
-        {['Your identity', 'Find your people', 'Sharing permissions'][step]} · {step + 1}/3
-      </div>
-      <h1 tabIndex={-1}>{['Meet the town', 'A little about you', 'Ready to mingle?'][step]}</h1>
+      <h1 tabIndex={-1}>{['Make it yours', 'Who should I find?', 'Ready to mingle?'][step]}</h1>
       <form onSubmit={next}>
         {step === 0 && (
           <>
-            <p>
-              Choose a nickname and a Grok Bot icon. Your goal helps your bot pick places to visit
-              in {event.place}.
-            </p>
-            <fieldset>
-              <legend>Pick your Grok Bot icon</legend>
-              <div className="avatars">
-                {event.bots.map((name, kind) => (
-                  <button
-                    type="button"
-                    key={kind}
-                    aria-label={name}
-                    aria-pressed={form.kind === kind}
-                    onClick={() => patch({ kind })}
-                  >
-                    <Bot kind={kind} />
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <label>
-              What should we call you?
+            <div className="greeting" aria-hidden="true">
+              <Sparkles size={21} />
+              <Bot key={form.kind} kind={form.kind} />
+              <img src="/town/cat.svg" alt="" />
+              <Sparkles size={16} />
+            </div>
+            <div className="avatars" role="group" aria-label="Pick your Grok Bot">
+              {event.bots.map((name, kind) => (
+                <button
+                  type="button"
+                  key={kind}
+                  aria-label={name}
+                  aria-pressed={form.kind === kind}
+                  onClick={() => patch({ kind })}
+                >
+                  <Bot kind={kind} />
+                  {form.kind === kind && <Check size={14} />}
+                </button>
+              ))}
+            </div>
+            <div>
+              <label htmlFor="nickname">Your nickname</label>
               <span className="inline">
                 <input
+                  id="nickname"
                   value={form.alias}
                   placeholder="Your nickname"
                   maxLength={24}
                   required
+                  autoComplete="nickname"
                   onChange={(e) => patch({ alias: e.target.value })}
                 />
                 <button
                   type="button"
                   className="dice"
                   aria-label="Suggest a random nickname"
-                  onClick={() =>
+                  onClick={() => {
+                    const choose = (items: string[]) =>
+                      items[Math.floor(Math.random() * items.length)]
                     patch({
                       alias:
-                        'Happy ' +
-                        ['Mango', 'Gecko', 'Cloud', 'Otter', 'Panda'][
-                          Math.floor(Math.random() * 5)
-                        ] +
+                        choose(['Happy', 'Cozy', 'Sunny', 'Lucky', 'Bouncy', 'Tiny']) +
+                        ' ' +
+                        choose(['Mango', 'Gecko', 'Cloud', 'Otter', 'Panda', 'Peach', 'Boba']) +
                         ' ' +
                         (10 + Math.floor(Math.random() * 90)),
                     })
-                  }
+                  }}
                 >
                   <Dices size={21} />
                 </button>
               </span>
-            </label>
-            <Choices
-              label={event.prompt}
-              items={event.goals}
-              value={[form.goal]}
-              pick={(goal) => patch({ goal })}
-            />
+            </div>
+            <div className="draft">
+              <div className="split">
+                <b>{room.me ? 'Your intro' : 'From your Grok Bot'}</b>
+                <button
+                  className="small-link"
+                  type="button"
+                  aria-expanded={editingIntro}
+                  onClick={() => setEditingIntro(!editingIntro)}
+                >
+                  <Pencil size={14} /> {editingIntro ? 'Done' : 'Edit'}
+                </button>
+              </div>
+              {!editingIntro ? (
+                <>
+                  <p>
+                    <strong>Offer</strong> {form.offer}
+                  </p>
+                  <p>
+                    <strong>Looking for</strong> {form.ask}
+                  </p>
+                  {form.spark && (
+                    <p>
+                      <strong>Icebreaker</strong> {form.spark}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <div className="edit-intro">
+                  <label>
+                    I can help with
+                    <textarea
+                      required
+                      rows={2}
+                      minLength={3}
+                      maxLength={160}
+                      placeholder="I can test a prototype in Thai."
+                      value={form.offer}
+                      onChange={(e) => patch({ offer: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    I’m looking for
+                    <textarea
+                      required
+                      rows={2}
+                      minLength={3}
+                      maxLength={160}
+                      placeholder="I need a designer to review my demo."
+                      value={form.ask}
+                      onChange={(e) => patch({ ask: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Icebreaker · optional
+                    <input
+                      maxLength={120}
+                      value={form.spark}
+                      onChange={(e) => patch({ spark: e.target.value })}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+            <details className="extra">
+              <summary>
+                When to meet & profile link <small>Optional</small>
+              </summary>
+              <label>
+                Availability
+                <select value={form.time} onChange={(e) => patch({ time: e.target.value })}>
+                  <option value="">No preference</option>
+                  {event.times.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                How to meet
+                <select value={form.mode} onChange={(e) => patch({ mode: e.target.value })}>
+                  <option value="">No preference</option>
+                  {event.modes.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Profile link
+                <input
+                  type="url"
+                  maxLength={250}
+                  value={form.link}
+                  placeholder="https://…"
+                  onChange={(e) => patch({ link: e.target.value.trim() })}
+                />
+              </label>
+              <small>You choose who can see these before you join.</small>
+            </details>
           </>
         )}
         {step === 1 && (
           <>
-            <p>
-              Be specific. Two short answers are enough to start a conversation. Leave out private
-              details.
-            </p>
-            {!room.me && <p role="status">Draft received. Edit anything before sharing.</p>}
-            <label>
-              What could you help someone do?
-              <textarea
-                required
-                rows={2}
-                maxLength={160}
-                minLength={3}
-                placeholder="I can test a prototype in Thai."
-                value={form.offer}
-                onChange={(e) => patch({ offer: e.target.value })}
-              />
-            </label>
-            <label>
-              What would you like help with?
-              <textarea
-                required
-                rows={2}
-                maxLength={160}
-                minLength={3}
-                placeholder="I need a designer to review my first screen."
-                value={form.ask}
-                onChange={(e) => patch({ ask: e.target.value })}
-              />
-            </label>
-            <label>
-              What's something your profile won't tell us? <small>Optional</small>
-              <input
-                maxLength={120}
-                placeholder="I love slow travel, hiking and live music."
-                value={form.spark}
-                onChange={(e) => patch({ spark: e.target.value })}
-              />
-            </label>
-            <Choices
-              label="Choose up to three topics"
-              items={event.topics}
-              value={form.topics}
-              pick={(t) => {
-                if (form.topics.includes(t)) patch({ topics: form.topics.filter((x) => x !== t) })
-                else if (form.topics.length < 3) patch({ topics: [...form.topics, t] })
-                else setError('Choose up to three topics. Tap one again to remove it.')
-              }}
-            />
-            <Choices
-              label="When are you free?"
-              items={event.times}
-              value={[form.time]}
-              pick={(time) => patch({ time })}
-            />
-            <Choices
-              label="How do you prefer to connect?"
-              items={event.modes}
-              value={[form.mode]}
-              pick={(mode) => patch({ mode })}
-            />
-            <label>
-              <Link2 size={16} /> Public profile or project <small>Optional</small>
-              <input
-                type="url"
-                placeholder="https://…  LinkedIn, GitHub, X or any site"
-                maxLength={250}
-                value={form.link}
-                onChange={(e) => patch({ link: e.target.value.trim() })}
-              />
-            </label>
-            <p className="hint">
-              Keep it blank, private, or share it only after you both say hello. We never fetch this
-              link. Next you’ll confirm the stops your bot may visit.
-            </p>
+            <div className="choices" role="group" aria-label="Your goal">
+              {(Object.keys(goalTiles) as (keyof typeof goalTiles)[]).map((goal) => {
+                const [label, Icon] = goalTiles[goal]
+                return (
+                  <button
+                    type="button"
+                    key={goal}
+                    aria-label={label}
+                    aria-pressed={form.goal === goal}
+                    onClick={() => patch({ goal })}
+                  >
+                    <Icon size={20} />
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+            <fieldset>
+              <legend>
+                Into anything in particular? <small>Pick 1–3</small>
+              </legend>
+              <div className="row interests">
+                {event.topics.map((topic) => {
+                  const on = form.topics.includes(topic)
+                  return (
+                    <button
+                      type="button"
+                      key={topic}
+                      className="chip"
+                      aria-pressed={on}
+                      disabled={!on && form.topics.length >= 3}
+                      onClick={() =>
+                        patch({
+                          topics: on
+                            ? form.topics.filter((t) => t !== topic)
+                            : [...form.topics, topic],
+                        })
+                      }
+                    >
+                      {topic}
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
           </>
         )}
         {step === 2 && (
           <>
-            <p>
-              Your goal and interests suggest these stops. Your bot can explore, but only you send a
-              hello.
-            </p>
-            <fieldset className="route-box">
-              <legend>Your route</legend>
-              <p className="route-line" aria-live="polite">
-                {form.route.map((a) => areas[a]).join(' → ')}
-              </p>
-              <details className="custom">
-                <summary>Change stops</summary>
-                <ul className="stops" aria-label="Route stops">
-                  {form.route.map((id, index) => (
-                    <li key={id} className="stop">
-                      <span className="stop-label">
-                        {index + 1}. {areas[id]}
-                        {index === 0 && <small>First</small>}
-                      </span>
-                      {index > 0 && (
-                        <button
-                          type="button"
-                          className="chip"
-                          aria-label={'Make ' + areas[id] + ' the first stop'}
-                          onClick={() =>
-                            setRoute([id, ...form.route.filter((stop) => stop !== id)])
-                          }
+            <div className="preview">
+              <div className="split">
+                <b>Members see</b>
+                <button
+                  type="button"
+                  className="small-link"
+                  aria-expanded={sharingOpen}
+                  onClick={() => setSharingOpen(!sharingOpen)}
+                >
+                  <LockKeyhole size={14} /> {sharingOpen ? 'Done' : 'Sharing'}
+                </button>
+              </div>
+              <Details card={membersSee} />
+              {!!afterHello.length && (
+                <p className="hint">
+                  Once you both say hello: {afterHello.join(', ').toLowerCase()}.
+                </p>
+              )}
+              {sharingOpen && (
+                <div className="share-list">
+                  <p className="hint">
+                    Members see your bot and nickname. Mutual means you both said hello. Private
+                    means just you.
+                  </p>
+                  {shareKeys
+                    .filter((key) => filled(form, key))
+                    .map((key) => (
+                      <label key={key}>
+                        {shareLabels[key]}
+                        <select
+                          name={'audience-' + key}
+                          value={form.sharing[key]}
+                          onChange={(e) => pickShare(key, e.target.value as Audience)}
                         >
-                          Make first
-                        </button>
-                      )}
-                      {form.route.length > 1 && (
-                        <button
-                          type="button"
-                          className="chip"
-                          aria-label={'Remove ' + areas[id]}
-                          onClick={() => setRoute(form.route.filter((stop) => stop !== id))}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {areaIds.some((id) => !form.route.includes(id)) && (
+                          <option value="private">Private</option>
+                          <option value="mutual">Mutual</option>
+                          {key !== 'link' && <option value="members">Members</option>}
+                        </select>
+                      </label>
+                    ))}
+                </div>
+              )}
+            </div>
+            <div className="route-box">
+              <div className="split">
+                <b>{staying ? 'Staying in ' + areas[form.route[0]] : 'Auto-hop · every 24s'}</b>
+                <button
+                  type="button"
+                  className="small-link"
+                  aria-expanded={routingOpen}
+                  onClick={() => setRoutingOpen(!routingOpen)}
+                >
+                  <Pencil size={14} />
+                  {routingOpen ? 'Done' : 'Edit route'}
+                </button>
+              </div>
+              <ol className="trip" aria-label="Your route">
+                {form.route.map((id, index) => (
+                  <li key={id}>
+                    {index > 0 && <ChevronRight size={15} />}
+                    <img src={'/town/compact/' + art[id] + '.webp'} alt="" />
+                    {areas[id]}
+                  </li>
+                ))}
+              </ol>
+              {routingOpen && (
+                <>
                   <div className="row">
-                    {areaIds
-                      .filter((id) => !form.route.includes(id))
-                      .map((id) => (
+                    {areaIds.map((id) => {
+                      const on = form.route.includes(id)
+                      return (
                         <button
                           key={id}
-                          type="button"
                           className="chip"
-                          onClick={() => setRoute([...form.route, id])}
+                          type="button"
+                          aria-pressed={on}
+                          disabled={on && form.route.length === 1}
+                          onClick={() =>
+                            setRoute(on ? form.route.filter((a) => a !== id) : [...form.route, id])
+                          }
                         >
-                          Add {areas[id]}
+                          {on && <Check size={14} />}
+                          {areas[id]}
                         </button>
-                      ))}
+                      )
+                    })}
                   </div>
-                )}
-              </details>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={!staying && form.roam}
-                  disabled={form.route.length < 2}
-                  onChange={(e) => {
-                    const roam = e.target.checked && form.route.length > 1
-                    patch({ roam })
-                    remember(form.route, roam)
-                  }}
-                />
-                Visit each stop automatically
-              </label>
-              <p className="hint">
-                {staying
-                  ? 'Staying in ' + areas[form.route[0]] + '.'
-                  : 'Your bot moves every 24 seconds, even if you close this tab.'}
-              </p>
-            </fieldset>
-            <details className="custom">
-              <summary>Choose who sees each answer</summary>
-              <div className="shares">
-                <p className="hint">
-                  Private means only you. Mutual means you both said hello. Members means anyone in
-                  the room. Members always see your nickname and icon.
-                </p>
-                {memberFields
-                  .filter((field) => filled(preview, field))
-                  .map((field) => (
-                    <AudienceField
-                      key={field}
-                      name={field}
-                      label={shareLabels[field]}
-                      value={form.sharing[field]}
-                      options={['private', 'mutual', 'members']}
-                      onPick={(option) => pickShare(field, option)}
-                      note={
-                        field === 'area'
-                          ? 'If your bot is on the public map, people can still tell this area from where it stands.'
-                          : undefined
-                      }
-                    />
-                  ))}
-                {form.link && (
-                  <AudienceField
-                    name="link"
-                    label={shareLabels.link}
-                    value={form.sharing.link}
-                    options={['private', 'mutual']}
-                    onPick={(option) => pickShare('link', option)}
-                  />
-                )}
-              </div>
-            </details>
-            <div className="preview">
-              <p className="see">What members see</p>
-              <Details card={membersSee} />
-              {afterHello.length > 0 && (
-                <p className="hint">After you both say hello: {afterHello.join(', ')}.</p>
-              )}
-              {keptPrivate.length > 0 && (
-                <p className="hint">Only you, for up to 8 hours: {keptPrivate.join(', ')}.</p>
+                  {form.route.length > 1 && (
+                    <>
+                      <label>
+                        First stop
+                        <select
+                          value={form.route[0]}
+                          onChange={(e) =>
+                            setRoute([
+                              e.target.value as Area,
+                              ...form.route.filter((id) => id !== e.target.value),
+                            ])
+                          }
+                        >
+                          {form.route.map((id) => (
+                            <option key={id} value={id}>
+                              {areas[id]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={form.roam}
+                          onChange={(e) => {
+                            patch({ roam: e.target.checked })
+                            remember(form.route, e.target.checked)
+                          }}
+                        />
+                        Visit each stop automatically, even when I’m away.
+                      </label>
+                    </>
+                  )}
+                </>
               )}
             </div>
             <fieldset className="map-opt">
               <legend>Public town map</legend>
-              <p className="hint">
-                Anyone watching can see where a public bot goes, even if its area is hidden on the
-                card.
-              </p>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={form.project}
-                  onChange={(e) => {
-                    const project = e.target.checked
-                    revise((prev) => ({
-                      ...prev,
-                      project,
-                      showName: project ? prev.showName : false,
-                    }))
-                  }}
-                />
-                Show my bot and its place
-              </label>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={form.project && form.showName}
-                  disabled={!form.project}
-                  onChange={(e) => patch({ showName: e.target.checked })}
-                />
-                Also show my nickname
-              </label>
+              <div>
+                {(['Off map', 'Bot only', 'Bot + name'] as const).map((choice) => (
+                  <button
+                    key={choice}
+                    type="button"
+                    aria-pressed={mapChoice === choice}
+                    onClick={() =>
+                      patch({ project: choice !== 'Off map', showName: choice === 'Bot + name' })
+                    }
+                  >
+                    {choice === 'Off map' ? <EyeOff size={17} /> : <Bot kind={form.kind} />}
+                    {choice}
+                  </button>
+                ))}
+              </div>
+              {form.project && (
+                <p className="hint">
+                  <MapPin size={14} /> Anyone can see your bot’s location
+                  {form.showName ? ' and nickname' : ''}.
+                </p>
+              )}
             </fieldset>
-            {room.me && <p>Saving changes resets your hellos.</p>}
+            {room.me && <p className="hint">Saving changes resets your hellos.</p>}
             <label className="check">
               <input
-                required
                 type="checkbox"
+                required
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
               />
-              Save my card for up to 8 hours and share only what I chose. I can leave and remove it
-              sooner.
+              Save and share as shown for up to 8 hours. I can leave sooner.
             </label>
           </>
         )}
@@ -633,14 +660,14 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
           {step > 0 && (
             <button
               type="button"
-              disabled={sending}
               className="quiet"
+              disabled={sending}
               onClick={() => move(step - 1)}
             >
               Back
             </button>
           )}
-          <button className="primary" disabled={sending}>
+          <button type="submit" className="primary" disabled={sending}>
             {sending
               ? 'Saving…'
               : step === 2
@@ -650,7 +677,7 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                 : step === 1
                   ? 'Review card'
                   : 'Continue'}{' '}
-            {step === 1 ? <Eye size={18} /> : <ArrowRight size={18} />}
+            <ArrowRight size={18} />
           </button>
         </div>
         {room.me && (

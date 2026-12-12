@@ -10,6 +10,7 @@ One React app, one Node server and a short-lived in-memory event room. No extern
 | `npm run dev` | Local-only development with automatic frontend updates. Restart when changing server code. |
 | `npm run party` | Build and serve the compiled app to the local network. Only use with trusted testers. |
 | `npm run build && npm start` | Build and serve on loopback behind your own reverse proxy. |
+| `npm run rehearse` | Start a separate loopback server, simulate 150 guests, verify privacy and measure three bursts of 150 reads, then stop it. |
 | `npm test` | Check consent, visibility, expiry, pairing, edits and mutual hellos. |
 
 Default port 4173. Stop with Ctrl+C. A restart clears all cards, draft requests and hellos. Do not load-balance across processes; each process has a separate room. Static hosting of dist alone does not run the API.
@@ -25,6 +26,13 @@ PUBLIC_ORIGIN=https://your-event-host.example PORT=4173 npm start
 
 Replace the example address before use. The projector gets its QR from the server, not an arbitrary browser Host header. Re-download the QR when changing hosts. Treat the local HTTP version as a test with fictional details only.
 
+## Crowd checklist
+
+- Use one app process. With 150 visible phones checking about once every three seconds, expect about 50 room reads per second plus initial joins. Avoid a low shared per-IP rate limit: many phones can share one Wi-Fi address. Do not cache `/api/*` or log request bodies, session headers or codes. Forward conditional request headers, compression and HTTPS to the same origin.
+- In an empty room open [the crowd view](http://localhost:4173/?demo=150). Sample bots never count as guests. An overview shows up to six large bots per district, with a count of bots on that map. Select a sign to see all the bots there. Find bot searches only map-visible information. The personal map includes your own bot even when hidden from everyone else.
+- On a phone, four member cards appear first. Search by nickname or visible topic, filter mutual connections, or tap **Show more**. No search of private answers.
+- `npm run rehearse` does not exercise venue Wi-Fi, a hosted server, actual Grok sessions or 150 browsers. Before inviting attendees, try the hosted QR on two phones using different networks. Verify a real callback, a mutual hello and a private profile on the projector. Keep the projector open; restarting the server erases the room.
+
 ## Steward — test the handoff
 
 1. From a phone, scan the square's QR. On /join, press Connect Grok Bot. The next button opens a [prefilled message](https://docs.grok.com/grok-bot/deep-links). If there is no primary bot or the link doesn't open, copy the same request into Grok Bot. Do not post it to a group.
@@ -36,7 +44,7 @@ Replace the example address before use. The projector gets its QR from the serve
 ## What to show on stage
 
 - The world is one scrollable scene. Pan by dragging, or focus the map and use arrow keys. Plus and minus zoom, Home shows the whole town. Tap a sign to focus an area, or a bot to follow. Stop following with the ×. The motion button pauses visual effects, not the server clock.
-- Sample bots disappear on the first join. In an empty town follow Bean from the café to the tea house. On campus look for the balcony friends. Check the projector in Room 1 and tap Tibor, Marie, Alex and Cliffton to unlock the group photo. The 22 banner stands have icebreakers.
+- Sample bots disappear on the first join. In an empty town follow Bean from the café to the tea house. On campus look for the balcony friends. Check the projector in Room 1 and tap Tibor, Marie, Alex and Cliffton to unlock the group photo. The 23 banner stands have icebreakers.
 - On the phone, choosing a goal and topics suggests a route. Example: a travel buddy and photography suggest Travel, Hobbies and Friends. Owners can remove stops before joining, stay put, or resume. The server rotates the avatar through approved stops every 24 seconds, including when the phone is asleep. Clients refresh every three seconds. This uses explicit choices, not a running Grok session. Movement never sends a message or implies a match.
 - The projector only gets a count and opted-in bots (random map ID, icon, current place and optional nickname). Map IDs differ from member IDs. A place or distinctive icon can still give clues about interests or identity. A hidden owner can follow their own bot privately.
 - Nickname and bot are visible to members. Each answer has a sharing level: only the owner, mutual hellos, or all members. A link can never be shared with the whole room. A mutual hello reveals only allowed details. Disconnecting stops future access but cannot erase what someone has already seen.

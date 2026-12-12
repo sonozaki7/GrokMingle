@@ -11,6 +11,7 @@
   padding: 7px 14px;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
   color: #74554a;
   font-size: 0.88rem;
 }
@@ -429,4 +430,147 @@
 .directory .visit p,
 .directory .visit fieldset {
   margin: 0;
+}
+.directory .visit {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 6px 12px;
+  font-size: 0.88rem;
+}
+.directory .visit > p {
+  flex: 1 1 150px;
+}
+.directory .visit summary {
+  font-size: 0.84rem;
+  padding: 8px 0;
+}
+.directory .visit details[open] {
+  flex-basis: 100%;
+}
+.directory .visit .soft {
+  padding: 6px 10px;
+  font-size: 0.84rem;
+}
+.directory .visit .chip {
+  padding: 6px 12px;
+  font-size: 0.86rem;
+}
+
+/* In close-up, keep a dense group readable without hundreds of animation layers. */
+.resident.dense .bot,
+.resident.dense::before {
+  animation: none;
+}
+.resident.dense span {
+  font-size: min(1.1cqw, 12px);
+  top: auto;
+  bottom: 105%;
+}
+.waypoint {
+  gap: 0.36em;
+}
+.waypoint span {
+  display: inline-grid;
+  place-items: center;
+  padding: 0.13em 0.35em;
+  min-width: 1.5em;
+  background: #804022;
+  color: white;
+  border-radius: 1em;
+  font-size: 0.85em;
+}
+.find-bot {
+  font-size: inherit;
+  min-height: 36px;
+  color: #93301d;
+  gap: 4px;
+}
+.finder[open] {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(72dvh, 585px);
+}
+.finder-head,
+.finder-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.finder-head h2 {
+  font-size: 1.38rem;
+}
+.finder input {
+  margin: 0;
+  flex: none;
+}
+.finder-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.finder-list:empty {
+  display: none;
+}
+.finder-list:not(:empty) + p {
+  display: none;
+}
+.finder-list button {
+  width: 100%;
+  min-height: 52px;
+  padding: 6px;
+  font-size: 0.95rem;
+  text-align: left;
+  border-radius: 12px;
+}
+.finder-list button:hover {
+  background: #fff0e9;
+}
+.finder-list button:focus-visible {
+  outline-offset: -3px;
+}
+.finder-list b {
+  flex: 1;
+}
+.finder-list .bot {
+  width: 34px;
+}
+.finder-list small {
+  flex: none;
+}
+.map-tools:has(.find-bot) {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.map-tools:has(.find-bot) .find-place {
+  margin-left: auto;
+}
+.map-tools:has(.find-bot) .count {
+  margin-right: auto;
+}
+@media (max-width: 600px) {
+  .map-tools:has(.find-bot) .count svg {
+    display: none;
+  }
+  .map-tools:has(.find-bot) .find-place {
+    max-width: 106px;
+  }
+  .map-tools:has(.find-bot) .find-place select {
+    font-size: 0.76rem;
+  }
+}
+.intro:has(.lantern-total) {
+  flex-wrap: wrap;
+}
+.lantern-total {
+  color: #99361f;
+  background: #fff3e3;
+  font-size: 0.92rem;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-weight: 800;
 }

@@ -1,3 +1,4 @@
+import { townArt } from './art'
 import { memo } from 'react'
 import { box } from './world'
 
@@ -191,7 +192,7 @@ export const Scenery = memo(function Scenery() {
           key={name + x}
           className={'prop prop-' + name}
           style={box(x, base - h / 2, w, h)}
-          src={'/town/' + name + '.webp'}
+          src={townArt(name)}
           alt=""
         />
       ))}
@@ -207,7 +208,7 @@ export const Scenery = memo(function Scenery() {
       ))}
       <img
         className="prop classroom"
-        src="/town/room.webp"
+        src={townArt('room')}
         style={box(175, 572, 341, 188)}
         alt=""
       />

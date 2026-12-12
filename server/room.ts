@@ -1,73 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import {
-  areas,
-  event,
-  visibleCard,
-  type Area,
-  type Room,
-  type Member,
-  type Draft,
-} from '../shared/event'
+import { visibleCard, type Room, type Member, type Draft } from '../shared/event'
 
-const detail = z.string().trim().min(3).max(160)
-const areaId = z.enum(Object.keys(areas) as [Area, ...Area[]])
-const audience = z.enum(['private', 'mutual', 'members'])
-const sharing = z
-  .object({
-    goal: audience,
-    topics: audience,
-    area: audience,
-    offer: audience,
-    ask: audience,
-    spark: audience,
-    time: audience,
-    mode: audience,
-    link: z.enum(['private', 'mutual']),
-  })
-  .strict()
-const draft = z.object({ offer: detail, ask: detail, spark: z.string().trim().max(120) }).strict()
-const profile = draft
-  .extend({
-    alias: z.string().trim().min(1).max(24),
-    kind: z
-      .number()
-      .int()
-      .min(0)
-      .max(event.bots.length - 1),
-    goal: z.enum(event.goals),
-    topics: z
-      .array(z.enum(event.topics))
-      .min(1)
-      .max(3)
-      .refine((t) => new Set(t).size === t.length),
-    time: z.enum(event.times),
-    mode: z.enum(event.modes),
-    area: areaId.default('friends'),
-    link: z.union([
-      z.literal(''),
-      z
-        .string()
-        .max(250)
-        .url()
-        .refine((value) => {
-          const u = new URL(value)
-          return u.protocol === 'https:' && !u.username && !u.password
-        }),
-    ]),
-    project: z.boolean(),
-    showName: z.boolean().default(false),
-    sharing,
-    route: z
-      .array(areaId)
-      .min(1)
-      .max(Object.keys(areas).length)
-      .refine((stops) => new Set(stops).size === stops.length)
-      .optional(),
-    roam: z.boolean().default(false),
-    consent: z.literal(true),
-  })
-  .strict()
+import { draft, profile, areaId } from '../shared/profile'
+
 const id = () => randomBytes(16).toString('hex')
 export const ownerKey = z.string().regex(/^[a-f0-9]{48}$/)
 
