@@ -42,7 +42,7 @@ Separate public and private data on the server. Don't send confidential fields t
 
 ## Release checks — So and Steward
 
-- [ ] **Switch this repo to public before 3:30 PM ICT.** A private repo disqualifies the submission.
+- [x] [Public repository](https://github.com/sonozaki7/GrokMingle) created today and verified without signing in. Keep it public through judging.
 - [ ] Two distinct accounts, two phones, one real question and reply. A third incompatible card gets no forced match.
 - [ ] One yes, pass, timeout, withdrawal or an unrelated room visitor cannot reveal the meeting card or private transcript.
 - [ ] Refresh, double tap and simultaneous approvals still produce one introduction. Expired codes fail.

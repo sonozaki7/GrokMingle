@@ -54,7 +54,7 @@ These are starting assignments so we can work in parallel. So owns the final int
 - [ ] Save the approved introductions, messages and decisions privately. Send only safe activity signals to the town.
 - [ ] Connect both screens, check access controls, host the preview and give Abby the final join link.
 - [ ] Own the final release, submission check and decision on whether the afterparty stays open.
-- [ ] **Switch this repo to public before 3:30 PM.** Submission requires a public repo.
+- [x] [Public repository](https://github.com/sonozaki7/GrokMingle) created today and verified without signing in. Keep it public through judging.
 
 ### Steward
 - [ ] Work with Abby on town design and UX: colors, type, icons and button styles.
@@ -102,7 +102,7 @@ Teams: 2–4 people per team, 30 teams total.
 
 ### Pre-submission checklist
 
-- [ ] **Switch this repo to public before 3:30 PM.** A private repo disqualifies the submission.
+- [x] [Public repository](https://github.com/sonozaki7/GrokMingle) created today and verified without signing in. Keep it public through judging.
 - [ ] Confirm the submission link and all required fields with the host.
 - [ ] Verify the working demo link is accessible from outside the venue Wi-Fi.
 - [ ] No credentials, private links or personal data in the repo.

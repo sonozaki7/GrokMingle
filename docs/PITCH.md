@@ -6,7 +6,7 @@
 
 ## Before we go on stage
 
-- [ ] **Switch the repo to public before 3:30 PM ICT.** A private repo disqualifies the submission.
+- [x] [Public repository](https://github.com/sonozaki7/GrokMingle) created today and verified without signing in. Keep it public through judging.
 - [ ] Abby: confirm the official submission link, deadline (3:30 PM ICT), required fields, sponsor selection, QR invitation and rules for after-hours use with the host. Save proof of submission for the team.
 - [ ] Check permission for the GrokMingle name, GrokTown name and mascot art with the sponsor. These are working names. The [brand guidelines](https://spacexsi.com/legal/brand-guidelines) restrict third-party product names. Without clearance use **Mingle After Hours**, original artwork and factual attribution such as "Created with Grok" for Grok-generated material.
 - [ ] Recruit two willing volunteers at the venue. Agree in advance what can be projected. Use fictional cards otherwise. Don't put private conversations on the projector.
