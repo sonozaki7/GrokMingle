@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, useRef, type FormEvent } from 'react'
 import {
   ArrowRight,
   Check,
@@ -7,7 +7,10 @@ import {
   EyeOff,
   HeartHandshake,
   Lightbulb,
+  Link2,
+  Loader2,
   MessageCircleHeart,
+  Mic,
   Plane,
   Palette,
   Pencil,
@@ -17,6 +20,8 @@ import {
   BriefcaseBusiness,
   LockKeyhole,
   MapPin,
+  X,
+  Globe,
 } from 'lucide-react'
 import {
   areas,
@@ -30,6 +35,8 @@ import {
   type Room,
   type Sharing,
   type VisibleCard,
+  type ProjectHighlights,
+  type ProfileSource,
 } from '../shared/event'
 import Bot from './Bot'
 import { api, blank, errorText } from './api'
@@ -76,6 +83,31 @@ function filled(card: Card, field: keyof Sharing) {
   return Array.isArray(value) ? value.length > 0 : value.trim().length > 0
 }
 
+const LinkedInIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+  </svg>
+)
+const XIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+  </svg>
+)
+const InstagramIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+  </svg>
+)
+
+interface SocialLinks {
+  linkedin: string
+  x: string
+  instagram: string
+  website: string
+}
+
 export function Avatar({ kind }: { kind: number }) {
   return (
     <div className="avatar">
@@ -83,6 +115,75 @@ export function Avatar({ kind }: { kind: number }) {
     </div>
   )
 }
+
+function SourceBadge({ source }: { source: ProfileSource }) {
+  const icons = {
+    linkedin: <LinkedInIcon />,
+    x: <XIcon />,
+    instagram: <InstagramIcon />,
+    web: <Globe size={14} />,
+  }
+  const labels = {
+    linkedin: 'LinkedIn',
+    x: 'X',
+    instagram: 'Instagram',
+    web: 'Website',
+  }
+  return (
+    <a
+      href={source.url}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className={`source-badge ${source.matched ? 'matched' : 'unavailable'}`}
+      title={source.matched ? labels[source.platform] : `${labels[source.platform]} (unavailable)`}
+    >
+      {icons[source.platform]}
+      <span>{labels[source.platform]}</span>
+      {!source.matched && <span className="badge-status">·</span>}
+    </a>
+  )
+}
+
+function HighlightsPreview({
+  highlights,
+  onClear,
+}: {
+  highlights: ProjectHighlights
+  onClear: () => void
+}) {
+  return (
+    <div className="highlights-preview">
+      <div className="highlights-header">
+        <Sparkles size={16} />
+        <span>Profile preview</span>
+        <button type="button" className="icon" aria-label="Remove highlights" onClick={onClear}>
+          <X size={16} />
+        </button>
+      </div>
+      {highlights.title && <p className="highlights-title">{highlights.title}</p>}
+      {highlights.facts.length > 0 && (
+        <ul className="highlights-facts">
+          {highlights.facts.map((fact, i) => (
+            <li key={i}>{fact}</li>
+          ))}
+        </ul>
+      )}
+      {highlights.conversationStarter && (
+        <p className="highlights-starter">
+          <strong>Try asking:</strong> {highlights.conversationStarter}
+        </p>
+      )}
+      {highlights.sources && highlights.sources.length > 0 && (
+        <div className="highlights-sources">
+          {highlights.sources.map((source, i) => (
+            <SourceBadge key={i} source={source} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Details({ card }: { card: VisibleCard }) {
   const connect = [card.mode, card.time].filter(Boolean).join(' · ')
   return (
@@ -134,13 +235,25 @@ export function Details({ card }: { card: VisibleCard }) {
           </a>
         </p>
       )}
+      {card.projectHighlights && (
+        <div className="card-highlights">
+          <p className="highlights-title">{card.projectHighlights.title}</p>
+          {card.projectHighlights.facts.length > 0 && (
+            <ul>
+              {card.projectHighlights.facts.slice(0, 3).map((fact, i) => (
+                <li key={i}>{fact}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </article>
   )
 }
+
 export function Join({ room, finish }: { room: Room; finish: () => Promise<void> }) {
   const [form, setForm] = useState<Card>(() => {
     const base = { ...blank, ...(room.me ?? room.firstDraft) }
-    // Editing starts at the current stop rather than teleporting a pinned bot.
     const at = Math.max(0, base.route.indexOf(base.area))
     const route = [...base.route.slice(at), ...base.route.slice(0, at)]
     return { ...base, route, sharing: { ...defaultSharing, ...base.sharing } }
@@ -162,6 +275,19 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [consent, setConsent] = useState(false)
+  const [enriching, setEnriching] = useState(false)
+  const [enrichError, setEnrichError] = useState('')
+  const [recording, setRecording] = useState(false)
+  const [transcribing, setTranscribing] = useState(false)
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>({
+    linkedin: '',
+    x: '',
+    instagram: '',
+    website: form.link || '',
+  })
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const audioChunksRef = useRef<Blob[]>([])
+
   function revise(change: (prev: Card) => Card) {
     setForm(change)
     setConsent(false)
@@ -186,6 +312,120 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
   function pickShare<K extends keyof Sharing>(field: K, audience: Sharing[K]) {
     revise((prev) => ({ ...prev, sharing: { ...prev.sharing, [field]: audience } }))
   }
+
+  function updateSocialLink(platform: keyof SocialLinks, value: string) {
+    setSocialLinks((prev) => ({ ...prev, [platform]: value.trim() }))
+    patch({ projectHighlights: null })
+    setEnrichError('')
+  }
+
+  function getFilledUrls(): string[] {
+    const urls: string[] = []
+    if (socialLinks.linkedin) urls.push(normalizeProfileUrl(socialLinks.linkedin, 'linkedin'))
+    if (socialLinks.x) urls.push(normalizeProfileUrl(socialLinks.x, 'x'))
+    if (socialLinks.instagram) urls.push(normalizeProfileUrl(socialLinks.instagram, 'instagram'))
+    if (socialLinks.website) urls.push(socialLinks.website)
+    return urls.filter(Boolean)
+  }
+
+  function normalizeProfileUrl(input: string, platform: 'linkedin' | 'x' | 'instagram'): string {
+    const trimmed = input.trim()
+    if (!trimmed) return ''
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed
+    if (trimmed.startsWith('@')) {
+      const handle = trimmed.slice(1)
+      if (platform === 'linkedin') return `https://linkedin.com/in/${handle}`
+      if (platform === 'x') return `https://x.com/${handle}`
+      if (platform === 'instagram') return `https://instagram.com/${handle}/`
+    }
+    if (platform === 'linkedin') return `https://linkedin.com/in/${trimmed}`
+    if (platform === 'x') return `https://x.com/${trimmed}`
+    if (platform === 'instagram') return `https://instagram.com/${trimmed}/`
+    return trimmed
+  }
+
+  async function enrichWithExa() {
+    const urls = getFilledUrls()
+    if (urls.length === 0 || enriching) return
+    setEnriching(true)
+    setEnrichError('')
+    try {
+      const result = await api<{ highlights: ProjectHighlights | null; error: string | null }>(
+        'exa/enrich',
+        { urls }
+      )
+      if (result.error) {
+        setEnrichError(result.error)
+      } else if (result.highlights) {
+        const primaryUrl = urls[0] || ''
+        patch({ projectHighlights: result.highlights, link: primaryUrl })
+      }
+    } catch (err) {
+      setEnrichError(errorText(err))
+    } finally {
+      setEnriching(false)
+    }
+  }
+
+  async function startRecording() {
+    if (recording) return
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' })
+      audioChunksRef.current = []
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data)
+      }
+
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop())
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+        await transcribeAudio(audioBlob)
+      }
+
+      mediaRecorderRef.current = mediaRecorder
+      mediaRecorder.start()
+      setRecording(true)
+    } catch {
+      setError('Could not access microphone. Check browser permissions.')
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorderRef.current && recording) {
+      mediaRecorderRef.current.stop()
+      setRecording(false)
+    }
+  }
+
+  async function transcribeAudio(audioBlob: Blob) {
+    setTranscribing(true)
+    try {
+      const response = await fetch('/api/stt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/webm', 'X-Participant': localStorage.getItem('mingle-session') || '' },
+        body: audioBlob,
+        signal: AbortSignal.timeout(60000),
+      })
+      const result = await response.json()
+      if (result.text) {
+        const lines = result.text.split(/[.!?]\s*/).filter((s: string) => s.trim())
+        if (lines.length >= 2) {
+          patch({ offer: lines[0].slice(0, 160), ask: lines[1].slice(0, 160) })
+        } else if (lines.length === 1) {
+          patch({ offer: lines[0].slice(0, 160) })
+        }
+      } else if (result.error) {
+        setError(result.error)
+      }
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setTranscribing(false)
+    }
+  }
+
   function move(to: number) {
     setStep(to)
     setSharingOpen(false)
@@ -374,6 +614,30 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                 </>
               ) : (
                 <div className="edit-intro">
+                  {room.capabilities.elevenLabsConfigured && (
+                    <div className="voice-input">
+                      <button
+                        type="button"
+                        className={recording ? 'soft recording' : 'soft'}
+                        disabled={transcribing}
+                        onClick={recording ? stopRecording : startRecording}
+                      >
+                        {transcribing ? (
+                          <>
+                            <Loader2 size={18} className="spin" /> Transcribing…
+                          </>
+                        ) : recording ? (
+                          <>
+                            <Mic size={18} /> Stop recording
+                          </>
+                        ) : (
+                          <>
+                            <Mic size={18} /> Speak your offer &amp; need
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
                   <label>
                     I can help with
                     <textarea
@@ -387,7 +651,7 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                     />
                   </label>
                   <label>
-                    I’m looking for
+                    I'm looking for
                     <textarea
                       required
                       rows={2}
@@ -492,6 +756,81 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                 })}
               </div>
             </fieldset>
+            <fieldset className="social-links">
+              <legend><Link2 size={16} /> Connect your profiles <small>Optional</small></legend>
+              <label className="social-input">
+                <span className="social-icon"><LinkedInIcon /></span>
+                <input
+                  type="text"
+                  placeholder="linkedin.com/in/handle or @handle"
+                  maxLength={150}
+                  value={socialLinks.linkedin}
+                  onChange={(e) => updateSocialLink('linkedin', e.target.value)}
+                />
+              </label>
+              <label className="social-input">
+                <span className="social-icon"><XIcon /></span>
+                <input
+                  type="text"
+                  placeholder="x.com/handle or @handle"
+                  maxLength={150}
+                  value={socialLinks.x}
+                  onChange={(e) => updateSocialLink('x', e.target.value)}
+                />
+              </label>
+              <label className="social-input">
+                <span className="social-icon"><InstagramIcon /></span>
+                <input
+                  type="text"
+                  placeholder="instagram.com/handle or @handle"
+                  maxLength={150}
+                  value={socialLinks.instagram}
+                  onChange={(e) => updateSocialLink('instagram', e.target.value)}
+                />
+              </label>
+              <label className="social-input">
+                <span className="social-icon"><Globe size={16} /></span>
+                <input
+                  type="url"
+                  placeholder="https://… portfolio, GitHub, or any site"
+                  maxLength={250}
+                  value={socialLinks.website}
+                  onChange={(e) => updateSocialLink('website', e.target.value)}
+                />
+              </label>
+            </fieldset>
+            {room.capabilities.exaConfigured && getFilledUrls().length > 0 && !form.projectHighlights && (
+              <div className="enrich-row">
+                <button
+                  type="button"
+                  className="soft"
+                  disabled={enriching || getFilledUrls().length === 0}
+                  onClick={enrichWithExa}
+                >
+                  {enriching ? (
+                    <>
+                      <Loader2 size={16} className="spin" /> Fetching profiles…
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={16} /> Preview profile highlights
+                    </>
+                  )}
+                </button>
+                {enrichError && <p className="hint" style={{ color: '#a33724' }}>{enrichError}</p>}
+              </div>
+            )}
+            {form.projectHighlights && (
+              <HighlightsPreview
+                highlights={form.projectHighlights}
+                onClear={() => patch({ projectHighlights: null })}
+              />
+            )}
+            {form.projectHighlights ? (
+              <p className="hint">This preview will appear on your card for mutual connections.</p>
+            ) : getFilledUrls().length > 0 ? (
+              <p className="hint">Tap preview to see what mutual connections will see.</p>
+            ) : null}
           </>
         )}
         {step === 2 && (
@@ -612,7 +951,7 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
                             remember(form.route, e.target.checked)
                           }}
                         />
-                        Visit each stop automatically, even when I’m away.
+                        Visit each stop automatically, even when I'm away.
                       </label>
                     </>
                   )}
@@ -638,11 +977,20 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
               </div>
               {form.project && (
                 <p className="hint">
-                  <MapPin size={14} /> Anyone can see your bot’s location
+                  <MapPin size={14} /> Anyone can see your bot's location
                   {form.showName ? ' and nickname' : ''}.
                 </p>
               )}
             </fieldset>
+            {form.projectHighlights && (
+              <>
+                <p><strong>Profile highlights (visible to mutual connections):</strong></p>
+                <HighlightsPreview
+                  highlights={form.projectHighlights}
+                  onClear={() => patch({ projectHighlights: null })}
+                />
+              </>
+            )}
             {room.me && <p className="hint">Saving changes resets your hellos.</p>}
             <label className="check">
               <input

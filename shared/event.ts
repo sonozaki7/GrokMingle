@@ -105,6 +105,23 @@ export const defaultSharing: Sharing = {
   link: 'mutual',
 }
 
+export type SocialPlatform = 'linkedin' | 'x' | 'instagram' | 'web'
+
+export interface ProfileSource {
+  platform: SocialPlatform
+  url: string
+  matched: boolean
+}
+
+export interface ProjectHighlights {
+  title: string
+  facts: string[]
+  sourceUrl: string
+  sources?: ProfileSource[]
+  conversationStarter: string
+  fetchedAt: number
+}
+
 export interface Draft {
   offer: string
   ask: string
@@ -125,9 +142,10 @@ export interface Card extends Draft {
   route: Area[]
   roam: boolean
   sharing: Sharing
+  projectHighlights: ProjectHighlights | null
 }
 
-export type VisibleCard = Pick<Card, 'alias' | 'kind'> & Partial<Pick<Card, keyof Sharing>>
+export type VisibleCard = Pick<Card, 'alias' | 'kind'> & Partial<Pick<Card, keyof Sharing | 'projectHighlights'>>
 
 // Allow-list these fields on the server, and use the same policy for signup previews.
 // Never spread a stored card: a new field must stay private until deliberately included.
@@ -138,11 +156,18 @@ export function visibleCard(c: Card, mutual: boolean): VisibleCard {
     if (permission === 'members' || (permission === 'mutual' && mutual))
       Object.assign(out, { [field]: c[field] })
   }
+  if (mutual && c.projectHighlights) {
+    out.projectHighlights = c.projectHighlights
+  }
   return out
 }
 
 export type Visitor = Pick<Card, 'alias' | 'kind' | 'area'> & { id: string }
 export type Member = Card & { id: string; mapId: string }
+export type Capabilities = {
+  exaConfigured: boolean
+  elevenLabsConfigured: boolean
+}
 export type Room = {
   visitors: Visitor[]
   total: number
@@ -153,4 +178,5 @@ export type Room = {
   firstDraft: Draft | null
   joinUrl: string
   publicBotUrl: string
+  capabilities: Capabilities
 }

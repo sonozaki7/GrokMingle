@@ -3,6 +3,23 @@ import { areas, event, type Area } from './event'
 
 const detail = z.string().trim().min(3).max(160)
 export const areaId = z.enum(Object.keys(areas) as [Area, ...Area[]])
+
+const profileSourceSchema = z.object({
+  platform: z.enum(['linkedin', 'x', 'instagram', 'web']),
+  url: z.string().max(500),
+  matched: z.boolean(),
+})
+
+const projectHighlightsSchema = z
+  .object({
+    title: z.string().max(200),
+    facts: z.array(z.string().max(300)).max(5),
+    sourceUrl: z.string().max(500),
+    sources: z.array(profileSourceSchema).max(4).optional(),
+    conversationStarter: z.string().max(300),
+    fetchedAt: z.number(),
+  })
+  .nullable()
 const audience = z.enum(['private', 'mutual', 'members'])
 const sharing = z
   .object({
@@ -58,6 +75,7 @@ export const profile = draft
       .refine((stops) => new Set(stops).size === stops.length)
       .optional(),
     roam: z.boolean().default(false),
+    projectHighlights: projectHighlightsSchema.optional(),
     consent: z.literal(true),
   })
   .strict()

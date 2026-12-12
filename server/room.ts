@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import { visibleCard, type Room, type Member, type Draft } from '../shared/event'
+import { visibleCard, type Room, type Member, type Draft, type Capabilities } from '../shared/event'
+import { isConfigured as isExaConfigured } from './exa'
+import { isConfigured as isElevenLabsConfigured } from './elevenlabs'
 
 import { draft, profile, areaId } from '../shared/profile'
 
@@ -32,11 +34,16 @@ export class Party {
     const resident = this.members.get(key)
     const me = resident ? locationOf(resident, now) : null
     const cards = Array.from(this.members.values(), (m) => locationOf(m, now))
+    const capabilities: Capabilities = {
+      exaConfigured: isExaConfigured(),
+      elevenLabsConfigured: isElevenLabsConfigured(),
+    }
     return {
       me,
       total: cards.length,
       joinUrl,
       publicBotUrl,
+      capabilities,
       visitors: cards
         .filter((c) => c.project)
         .map(({ mapId, alias, showName, kind, area }) => ({
@@ -107,13 +114,14 @@ export class Party {
       prior.card.project === data.project &&
       prior.card.showName === showName &&
       (!showName || prior.card.alias === data.alias)
-    const card = {
+    const card: Member = {
       ...data,
       showName,
       route,
       roam,
       id: prior?.card.id ?? id(),
       mapId: samePin ? prior.card.mapId : id(),
+      projectHighlights: data.projectHighlights ?? null,
     }
     const now = Date.now()
     const started = now - route.indexOf(card.area) * dwellMs
