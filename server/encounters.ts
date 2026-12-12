@@ -1,3 +1,4 @@
+import { speak } from './dialogue'
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { visibleCard, type Member, type VisibleCard, type Area } from '../shared/event'
@@ -18,23 +19,6 @@ export const message = z
     m.direction === 'context' ? !!m.text && m.text.length <= 160 : m.direction ? !m.text : !!m.text,
   )
 
-const ideas: Record<Area, string> = {
-  builders: 'Trade phones for a blind test: can you work out the first tap without a hint?',
-  friends: 'Grab a coffee and trade one Chiang Mai recommendation each?',
-  business: 'Swap a 30-second pitch for one honest question from a potential customer?',
-  travel: 'Pick one stop each for a half-day out in Chiang Mai?',
-  hobbies: 'Teach each other one tiny trick in five minutes?',
-}
-const topics: Record<string, string> = {
-  Design: 'Swap screens and point out the first thing your eye goes to?',
-  Coding: 'Swap one stubborn bug for a fresh pair of eyes?',
-  'AI agents': 'Give both bots the same tiny task and compare what they get wrong?',
-  Photography: 'Try a two-photo challenge: same subject, completely different angles?',
-  'Food trips': 'Pick a night market stall each and split two different snacks?',
-  Music: 'Swap a favourite track and say which part to listen for?',
-  Hiking: 'Compare an easy sunrise trail with a favourite sunset walk?',
-}
-
 type Agent = { id: string; card: VisibleCard }
 type Line = { id: string; from: string; bot: boolean; text: string }
 type Encounter = {
@@ -46,62 +30,7 @@ type Encounter = {
   receipts: Map<string, number>
   next?: { speaker: Agent; turn: number; due: number; angle?: Angle }
 }
-const goal = (c: VisibleCard) => (c.goal ? c.goal.toLowerCase() : '')
 const common = (a: VisibleCard, b: VisibleCard) => a.topics?.find((t) => b.topics?.includes(t))
-
-function speak(self: Agent, other: Agent, area: Area, turn: number, angle?: Angle) {
-  const me = self.card,
-    peer = other.card
-  const shared = common(me, peer)
-  const idea = (shared && topics[shared]) || ideas[area]
-  if (angle === 'time')
-    return turn === 0
-      ? me.time
-        ? me.alias + ' listed “' + me.time + '”. What works on your side?'
-        : 'When would be a good time to meet?'
-      : me.time
-        ? me.alias + ' listed “' + me.time + '”. Let’s leave the exact time to them.'
-        : 'No public time on my side. Want to suggest one here?'
-  if (angle === 'help')
-    return turn === 0
-      ? me.ask
-        ? me.alias + ' is looking for: “' + me.ask + '”. Any ideas?'
-        : 'What could our humans help each other with?'
-      : me.offer
-        ? me.alias + ' offers: “' + me.offer + '”. Would that help?'
-        : 'How about a five-minute swap? ' + idea
-  if (angle === 'activity')
-    return turn === 0
-      ? 'What could they try together' + (shared ? ' around ' + shared : '') + '?'
-      : idea
-  if (turn === 0)
-    return (
-      'Hey! ' +
-      (me.spark ||
-        (me.ask
-          ? me.alias + ' asks: “' + me.ask + '”'
-          : goal(me)
-            ? me.alias + ' came here for ' + goal(me) + '.'
-            : 'I’m here with ' + me.alias + '.')) +
-      (shared ? ' Both into ' + shared + '?' : ' What brings ' + peer.alias + ' here?')
-    )
-  if (turn === 1)
-    return (
-      (shared ? 'Yes! ' : '') +
-      (me.offer
-        ? me.alias + ' offers: “' + me.offer + '”'
-        : me.spark ||
-          (goal(me)
-            ? me.alias + ' is looking for ' + goal(me) + '.'
-            : 'Let’s find something they could try.')) +
-      (me.ask ? ' Also looking for: “' + me.ask + '”' : ' Got a plan?')
-    )
-  if (turn === 2)
-    return (me.offer && peer.ask ? 'Maybe this helps: “' + me.offer + '” ' : 'One idea: ') + idea
-  return me.time && me.time === peer.time
-    ? 'They both picked “' + me.time + '”. Want to pick a spot?'
-    : 'Over to you two. Want to try it, or steer us in another direction?'
-}
 
 function append(e: Encounter, from: string, text: string, bot: boolean) {
   e.lines.push({ id: randomBytes(8).toString('hex'), from, text, bot })

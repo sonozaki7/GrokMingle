@@ -207,7 +207,8 @@ function Resident({
   }, [bot, still])
   const home = spot[bot.area]
   // A little sideways hop tangent to the circle; crowded groups stay in place.
-  const stride = bot.size < 40 ? 0 : 1
+  // Team mascots fidget less than guests.
+  const stride = bot.size < 40 ? 0 : bot.id.startsWith('team-') ? 0.45 : 1
   const style: CSSProperties & Record<'--hop-x' | '--hop-y', string> = {
     ...box(bot.x, bot.y, bot.size, bot.size),
     animationDelay: -(bot.kind * 0.21) + 's',
