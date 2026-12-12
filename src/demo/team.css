@@ -1,0 +1,300 @@
+.theater .logo {
+  display: inline-flex;
+  align-items: center;
+}
+.theater .intro {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0;
+  align-items: center;
+}
+.theater h1 {
+  font-size: clamp(1.75rem, 3vw, 2.8rem);
+}
+.sim-label {
+  border-radius: 20px;
+  background: #ffeed4;
+  color: #864521;
+  padding: 7px 13px;
+  font-weight: 850;
+  font-size: 0.9rem;
+}
+.theater .layout {
+  grid-template-columns: minmax(0, 1fr) clamp(365px, 32%, 480px);
+  gap: 20px;
+}
+.theater .stage,
+.script-panel {
+  height: clamp(490px, calc(100svh - 186px), 740px);
+  min-height: 0;
+}
+.theater .map {
+  min-height: 0;
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+}
+.script-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid #ebded7;
+  border-radius: 26px;
+  padding: clamp(16px, 1.55vw, 24px);
+  box-shadow: 0 8px 36px #7a3a2009;
+}
+.scene-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.scene-header > div {
+  flex: 1;
+}
+.scene-header .eyebrow {
+  font-size: 0.7rem;
+  margin-bottom: 4px;
+}
+.scene-header h2 {
+  font-size: clamp(1.35rem, 1.88vw, 1.95rem);
+}
+.meet-start,
+.meet-ticket {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  font-size: clamp(1rem, 1.3vw, 1.23rem);
+  line-height: 1.42;
+}
+.duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #f8ad27;
+  font-size: 1.85rem;
+}
+.duo .bot {
+  width: clamp(58px, 6vw, 94px);
+}
+.duo .bot:first-child {
+  transform: rotate(9deg);
+}
+.duo .bot:last-child {
+  transform: scaleX(-1) rotate(9deg);
+}
+.meet-ticket {
+  background: #fff6e4;
+  border-radius: 18px;
+  padding: 18px;
+}
+.meet-ticket h2 {
+  font-size: 2.15rem;
+  letter-spacing: 0.025em;
+  color: #ab3e23;
+}
+.meet-ticket p {
+  padding-top: 13px;
+  border-top: 2px dashed #e3c392;
+}
+.profile-brief,
+.decision {
+  background: #edfaef;
+  color: #21523a;
+  padding: 10px 13px;
+  font-size: 0.9rem;
+  border-radius: 14px;
+}
+.lines {
+  overflow: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 3px;
+  overscroll-behavior: contain;
+}
+.line {
+  flex: none;
+  display: flex;
+  gap: 7px;
+  align-items: flex-end;
+  margin-right: 8%;
+  animation: pop-in 0.2s ease-out;
+}
+.line .bot {
+  width: 35px;
+}
+.line > div {
+  padding: 10px 14px;
+  border-radius: 17px 17px 17px 3px;
+  background: #fff1e5;
+  line-height: 1.34;
+  font-size: clamp(0.95rem, 1.18vw, 1.2rem);
+}
+.line b {
+  color: #963419;
+  font-size: 0.86em;
+  display: block;
+  margin-bottom: 2px;
+}
+.reply {
+  flex-direction: row-reverse;
+  margin-right: 0;
+  margin-left: 8%;
+}
+.reply > div {
+  background: #ecf8ef;
+  border-radius: 17px 17px 3px 17px;
+}
+.reply b {
+  color: #23633c;
+}
+.theater .resident span {
+  display: block;
+  max-width: none;
+}
+.theater .speaking {
+  z-index: 2;
+}
+.theater .speaking span {
+  background: #a83119;
+  color: white;
+}
+.theater .speaking::after {
+  content: '•••';
+  position: absolute;
+  bottom: 125%;
+  background: white;
+  color: #a83119;
+  border-radius: 1em 1em 1em 0.2em;
+  padding: 0 0.52em;
+  font-size: 1.6cqw;
+  box-shadow: 0 2px #a34528;
+  animation: pop-in 0.2s ease-out;
+}
+.theater .cheers .speaking::after {
+  content: '♥';
+  color: #c92b49;
+  font-size: 2cqw;
+}
+@keyframes pop-in {
+  from {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+}
+@media (max-width: 950px) {
+  .theater .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .theater .intro {
+    margin: 12px 0;
+    gap: 9px;
+  }
+  .theater .intro .chip {
+    font-size: 0.85rem;
+    min-height: 37px;
+    padding: 6px 12px;
+  }
+  .theater .stage {
+    height: auto;
+  }
+  .theater .map-tools {
+    display: none;
+  }
+  .theater .viewport {
+    border-radius: 24px 24px 0 0;
+  }
+  .theater .map {
+    aspect-ratio: 1200/760;
+    flex: none;
+    max-height: 39svh;
+  }
+  .theater .map-prompt,
+  .theater .move-hint {
+    display: none;
+  }
+  .theater .map-actions {
+    justify-content: center;
+    padding-block: 3px;
+  }
+  .theater .map-tools .count {
+    font-size: 0.8rem;
+  }
+  .theater .resident span {
+    font-size: 2.5cqw;
+    padding-inline: 3px;
+  }
+  .script-panel {
+    height: auto;
+    min-height: 0;
+    gap: 10px;
+  }
+  .theater .lines {
+    flex: auto;
+  }
+  .theater .sim-label {
+    font-size: 0.75rem;
+    padding: 5px 8px;
+  }
+  .meet-start,
+  .meet-ticket {
+    gap: 9px;
+  }
+  .theater nav {
+    gap: 5px;
+  }
+  .theater .intro h1 {
+    display: none;
+  }
+  .line > div {
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 460px) {
+  .theater .back {
+    font-size: 0.74rem;
+  }
+  .theater .logo {
+    font-size: 1rem;
+  }
+  .theater .logo span:first-child {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+  .theater .logo svg {
+    width: 18px;
+  }
+  .theater .sim-label {
+    order: 3;
+  }
+  .theater .actions {
+    gap: 4px;
+    font-size: 0.86rem;
+  }
+  .theater .actions .primary {
+    padding-inline: 6px;
+  }
+  .theater .actions .quiet {
+    gap: 3px;
+  }
+  .theater .stage .count {
+    font-size: 0.73rem;
+  }
+  .theater .line {
+    margin-inline: 0;
+  }
+  .theater .line > div {
+    padding: 8px 11px;
+  }
+  .theater .lines {
+    gap: 7px;
+  }
+}

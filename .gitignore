@@ -8,3 +8,6 @@ dist/
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+# Only reviewed demo media goes into the local stage build. Never commit private inputs.
+/src/demo/ready/

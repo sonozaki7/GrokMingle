@@ -21,6 +21,8 @@ Already cloned it? From the project folder, run `git pull --ff-only`, `npm ci`, 
 
 ## Try the demo
 
+**Stage backup:** [Play the team conversation](http://localhost:4173/?demo=team). It uses fictional examples, not live guests. [EJ’s audio & Exa handoff](docs/EJ.md).
+
 1. **Explore.** Tap a bot to follow it across the river. Drag the map, zoom with **+ / −**, or tap a place sign. Find all four hosts for a surprise.
 2. **Join.** One teammate runs the app. Everyone else scans that laptop’s QR on the same trusted Wi-Fi. Tap **Connect Grok Bot** first.
 3. **Choose.** Pick a mascot and nickname, one goal and 1–3 interests. Review the illustrated route. **Sharing** changes who sees each answer. The public map starts off.
