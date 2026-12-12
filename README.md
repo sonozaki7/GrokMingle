@@ -6,6 +6,8 @@ Grok Bot Hackathon · Chiang Mai · 12 December 2026
 
 **Status:** Working event prototype. Bot handoff needs a reachable HTTPS host for the real cloud test. [Build guide](docs/BUILD.md) · [Town & phone screens](docs/DESIGN.md) · [Pitch & launch](docs/PITCH.md)
 
+**[Team rule](AGENTS.md): human contributors only.** Prefer Grok as a tool, never an author. Use your own GitHub-linked email. Run `npm ci` once after pulling to enable commit and push checks. Existing custom hooks are preserved; chain the two checks manually in that case. GitHub separately flags unrecognized accounts after pushes and on pull requests.
+
 ## Run the starter
 
 Node 22.13+ and npm. Run from the repo root:

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/contributors.mjs message "$1"

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+while read -r ref tip remote base; do
+  case "$tip" in *[!0]*) node scripts/contributors.mjs history "$tip" "$base";; esac
+done
