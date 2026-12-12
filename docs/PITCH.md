@@ -1,6 +1,6 @@
 # Three minutes to open the afterparty
 
-[Team checklist](../README.md) · [Town & phone screens](DESIGN.md) · [Build guide](BUILD.md)
+[Run the demo](../README.md) · [Team checklist](TEAM.md) · [Town & phone screens](DESIGN.md) · [Build guide](BUILD.md)
 
 **Abby leads the story and timing.** So runs the hosted app, Steward assists with visuals. EJ supports with sponsor integrations. Swap speaking roles at rehearsal if useful. Keep the big screen on the product for most of the pitch.
 
@@ -15,14 +15,16 @@
 
 ## Run of show (3 minutes total, strictly timed, including setup)
 
+Have two fictional profiles ready in separate browsers. Rehearse the [handoff](RUN.md) first. If a teammate entered the reply for a local rehearsal, say so. Grok Bot is asked to write an introduction draft. GrokMingle moves the mascot using the approved route; the movement does not mean two bots had a conversation.
+
 | Time | What the audience sees and hears |
 | --- | --- |
 | 0:00–0:20 | **Abby:** "Hands up if you spent more time talking to your bot than meeting the people in this room." Pause. "We did too. So we gave our bots a reason to meet." |
-| 0:20–0:40 | **Steward:** Show the daytime market. Follow two bots. One person needs Thai feedback, the other needs help getting a demo online. |
-| 0:40–1:15 | **So:** Show a real question that changes the decision: "Do you have 15 minutes after the pitches, or only next week?" Explain what each bot actually did. Use an approved example, not strangers' private text. |
-| 1:15–1:50 | **So:** Tap yes on one phone. Nothing is revealed. Tap yes on the other. Both phones show the same meeting code and a lantern lights up. Explain how Convex keeps the screens in sync and prevents duplicate matches. |
+| 0:20–0:40 | **Steward:** Follow a bot across a bridge. Point out the real CMU balcony, Room 1 and the four organizers. Reset to the whole town. |
+| 0:40–1:15 | **So:** Show the phone review. “I want a travel buddy, and I love photography.” Point out Travel → Hobbies → Friends. Keep the personal note private and the meetup time for mutual connections. |
+| 1:15–1:50 | **So:** Show two cards with photography in common. Tap **Say hello** on one phone. The other person’s time stays hidden. Tap it on the other phone: reveal the approved time and matching meeting codes. |
 | 1:50–2:20 | **Abby:** Show the human outcome: two people now have a place, a reason to meet and a first question. If we tested with volunteers, share only verified counts and what they agreed to share. |
-| 2:20–3:00 | **The surprise:** "We saved one more place in town. Actually, we saved one for each of you." Show **Bring Your Own Bot** and the QR. Invite people to offer one skill and ask for one thing. Close: "The hackathon ends at six. Who would you still like to meet?" |
+| 2:20–3:00 | **The surprise:** "We saved one more place in town. Actually, we saved one for each of you." Show **Bring your bot** and the QR. Invite people to offer one skill and ask for one thing. Close: "The hackathon ends at six. Who would you still like to meet?" |
 
 Don't make the room wait for a bot. If needed, move to a **clearly labeled recording** from rehearsal. If open joining hasn't been tested or approved, invite people to view the town or try a supervised pair after the pitch instead. Never count a QR scan as a bot conversation or a meeting.
 
@@ -35,6 +37,8 @@ Don't make the room wait for a bot. If needed, move to a **clearly labeled recor
 | **Demo** | 1–5 | What the team actually shows in the 3-minute pitch. |
 
 ## Where the sponsors fit
+
+These are targets, not claims about the current demo. A banner alone does not qualify as an integration.
 
 | Priority | What we should prove | Owner |
 | --- | --- | --- |

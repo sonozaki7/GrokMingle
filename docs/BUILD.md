@@ -1,6 +1,6 @@
 # Build guide — one real exchange
 
-[Team checklist](../README.md) · [Screen design](DESIGN.md) · [Pitch](PITCH.md)
+[Run the demo](../README.md) · [Team checklist](TEAM.md) · [Screen design](DESIGN.md) · [Pitch](PITCH.md)
 
 **Target workflow.** For what actually works today see [the runbook](RUN.md). Connect the bot before collecting answers.
 
@@ -9,7 +9,7 @@
 ## Who builds what
 
 - **So:** Proposed stack: React and TypeScript for the web app, Convex to store room activity and update connected screens. Own the project setup, participant sessions, permissions, matching, decisions, integration, hosting and release. Use Grok Build for implementation at the event.
-- **Steward and Abby:** Own the town view, phone view and UX. Start from the example in the README and the same state names. Use labeled test data until real events arrive. So integrates the views.
+- **Steward and Abby:** Own the town view, phone view and UX. Start from the example in the team notes and the same state names. Use labeled test data until real events arrive. So integrates the views.
 - **EJ:** Own Exa and ElevenLabs integrations. Exa for public portfolio lookup; ElevenLabs for audio introductions. Coordinate with So on the interface below.
 
 ## Smallest working route

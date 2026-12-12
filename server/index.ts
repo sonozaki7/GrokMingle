@@ -1,4 +1,6 @@
 import express from 'express'
+import compression from 'compression'
+import { createServer as httpServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { Party, ownerKey } from './room'
 import { fetchMultipleHighlights, isConfigured as isExaConfigured } from './exa'
@@ -31,6 +33,7 @@ if (process.env.PUBLIC_ORIGIN && !roomOrigin.startsWith('https://'))
   throw Error('Set PUBLIC_ORIGIN to the public HTTPS origin.')
 const app = express()
 app.disable('x-powered-by')
+app.use(compression({ level: 2 }))
 app.use((_req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff',
@@ -70,12 +73,22 @@ app.use('/api', (req, res, next) => {
 app.get('/api/square', (_, res) =>
   res.json(party.snapshot('', roomOrigin + '/join', roomOrigin + '/bot')),
 )
-app.get('/api/room', (_, res) =>
-  res.json(party.snapshot(res.locals.key, roomOrigin + '/join', roomOrigin + '/bot')),
-)
+app.get('/api/room', (_, res) => {
+  const room = party.snapshot(res.locals.key, roomOrigin + '/join', roomOrigin + '/bot')
+  // Phones awaiting a reply or still making a card don't render the crowd.
+  if (!room.me) room.visitors = []
+  res.vary('X-Participant').json(room)
+})
 app.post('/api/join', (req, res) => {
   const error = party.join(res.locals.key, req.body)
   if (error) return res.status(400).json({ error })
+  res.json({ ok: true })
+})
+app.post('/api/visit', (req, res) => {
+  if (!party.visit(res.locals.key, req.body?.area, req.body?.roam))
+    return res
+      .status(400)
+      .json({ error: 'Choose a stop on your route. Edit your card to add one.' })
   res.json({ ok: true })
 })
 app.post('/api/hello', (req, res) => {
@@ -155,15 +168,23 @@ const fail: express.ErrorRequestHandler = (_err, _req, res, _next) => {
   res.status(400).json({ error: 'Invalid request.' })
 }
 app.use('/api', fail)
+const server = httpServer(app)
 if (dev) {
   const { createServer } = await import('vite')
-  const vite = await createServer({ server: { middlewareMode: true }, appType: 'spa' })
+  const vite = await createServer({
+    server: { middlewareMode: true, hmr: { server } },
+    appType: 'spa',
+  })
   app.use(vite.middlewares)
 } else {
+  // Cache only public art and fingerprinted build files, never the HTML or guest data.
+  app.use('/assets', express.static('dist/assets', { maxAge: '1y', immutable: true }))
+  app.use('/town', express.static('dist/town', { maxAge: '1h' }))
+  app.use('/grok-bot', express.static('dist/grok-bot', { maxAge: '1h' }))
   app.use(express.static('dist'))
   app.get(['/join', '/bot', '/town'], (_, res) => res.sendFile('index.html', { root: 'dist' }))
 }
-app.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
+server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
   console.log('Projector: ' + local + '   Join: ' + roomOrigin + '/join')
   if (!lan && !process.env.PUBLIC_ORIGIN)
     console.log('Local only. For phones on trusted Wi-Fi run npm run party.')

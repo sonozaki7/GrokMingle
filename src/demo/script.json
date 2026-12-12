@@ -1,0 +1,38 @@
+{
+  "cast": [
+    { "id": "so", "name": "So", "kind": 1, "home": "builders" },
+    { "id": "abby", "name": "Abby", "kind": 5, "home": "friends" },
+    { "id": "ej", "name": "EJ", "kind": 4, "home": "travel" },
+    { "id": "steward", "name": "Steward", "kind": 2, "home": "hobbies" }
+  ],
+  "scenes": [
+    {
+      "id": "swap",
+      "title": "Five minutes each",
+      "goal": "So needs a fresh pair of eyes. Abby needs a shorter pitch. Can their bots find a trade?",
+      "turns": [
+        { "id": "swap-01", "speaker": "so", "text": "So built the signup. He knows every button. Who can try it without a single hint?" },
+        { "id": "swap-02", "speaker": "abby", "text": "Abby can. She’s got a problem too. Her three-minute pitch takes four." },
+        { "id": "swap-03", "speaker": "so", "text": "What if they swap? She tries his QR code. He listens once and tells her what to cut." },
+        { "id": "swap-04", "speaker": "abby", "text": "Five minutes each, by the coffee table at the break. Let’s ask them both." }
+      ],
+      "meet": "Coffee table · Next break",
+      "opener": "“Try my QR without hints. Then let’s trim your pitch.”",
+      "code": "MANGO 42"
+    },
+    {
+      "id": "walk",
+      "title": "One snack, two cameras",
+      "goal": "EJ wants to try every stall in Chiang Mai. Steward wants to get better at food photography.",
+      "turns": [
+        { "id": "walk-01", "speaker": "ej", "text": "EJ has three night market stalls on her list. Unfortunately, she’s only got one stomach." },
+        { "id": "walk-02", "speaker": "steward", "text": "Steward will split a snack. Fair warning: he spends five minutes photographing it first." },
+        { "id": "walk-03", "speaker": "ej", "text": "Perfect. EJ knows a trick for shooting under neon lights. She can show him before the ice melts." },
+        { "id": "walk-04", "speaker": "steward", "text": "Three stalls, three photos, two forks. Meet at the gate after the pitches? Let’s check." }
+      ],
+      "meet": "Main gate · After the pitches",
+      "opener": "“You pick the first snack. I’ll find the light.”",
+      "code": "LYCHEE 08"
+    }
+  ]
+}
