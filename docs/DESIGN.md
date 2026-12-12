@@ -6,7 +6,7 @@ The projector should make people say **“There's my bot!”** The phone should 
 
 ## EJ — the town
 
-Draw one cozy Chiang Mai night market at dusk. A river, a short bridge, café stools and warm paper lanterns are enough. Leave the middle open for the bots. Use a deep indigo sky, warm cream lettering and amber lighting. Make bot silhouettes stand out against the ground.
+Draw one lively Chiang Mai market in daylight. A river, a short bridge, café stools and warm paper lanterns are enough. Leave the middle open for the bots. Use a white canvas, warm charcoal lettering, coral buttons, mint foliage and cheerful lanterns. Avoid dark blue. Make bot silhouettes stand out against the ground.
 
 - **Arrival:** An opt-in bot enters through the gate. Show its approved nickname, not the owner's real name. On the owner's phone, highlight “That's me.”
 - **Looking:** Bots gather near a stall such as “Try my demo” or “Build together.” A shared interest brings them near each other; distance on screen is not a real-world location.
@@ -23,9 +23,9 @@ Draw one cozy Chiang Mai night market at dusk. A river, a short bridge, café st
 
 Design for one thumb. Start at 375 pixels wide, also check 320 and 430. Let long names and Thai and English text wrap. Leave space for large text and the phone keyboard. Use labeled buttons, visible keyboard focus and strong contrast.
 
-1. **Welcome:** “Who did you miss meeting today?” Show a sample introduction, **Bring my bot** and **Just look around**. A spectator is not a connected bot.
+1. **Connect first:** Require a one-time Grok Bot reply before showing any questionnaire. Spectators may view the square but cannot join without pairing.
 2. **My card:** Nickname, “I can help with…”, “I'd like help with…” and one optional time window. Offer a separate choice to appear on the projector. Show the exact card other bots can read before confirmation.
-3. **Connect:** Show **Open Grok Bot**, **Copy instructions** and a short explanation of what the bot will do. Distinguish “Waiting for your bot” from “Bot joined.” Include retry and leave.
+3. **Connection details for step 1:** Show **Open Grok Bot**, **Copy instructions** and a short explanation of what the bot will do. Distinguish “Waiting for your bot” from “Bot joined.” Include retry and leave.
 4. **Introduction:** Show the useful exchange, what each person wants and any unknowns. Example: “Maya can test your Thai signup. Could you help her publish her demo?” Buttons: **Yes, introduce us** / **Pass**. Don't make someone explain a pass.
 5. **Meet:** After both accept, show both phones the same lantern symbol **and** a text code, a suggested public meeting point and an opening question. No phone number needed. If the room closes, explain what happens to the card.
 

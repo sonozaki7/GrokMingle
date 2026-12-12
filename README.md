@@ -4,13 +4,31 @@
 
 Grok Bot Hackathon · Chiang Mai · 12 December 2026
 
-**Status:** Team plan, not a working app yet. [Build guide](docs/BUILD.md) · [Town & phone screens](docs/DESIGN.md) · [Pitch & launch](docs/PITCH.md)
+**Status:** Working event prototype. Bot handoff needs a reachable HTTPS host for the real cloud test. [Build guide](docs/BUILD.md) · [Town & phone screens](docs/DESIGN.md) · [Pitch & launch](docs/PITCH.md)
+
+## Run the starter
+
+Node 22.13+ and npm. Run from the repo root:
+
+```sh
+npm ci
+npm run party
+```
+
+Open **http://localhost:4173** for the projector. The QR and download button use the host’s local network address. Phones must be on the same trusted Wi-Fi, with device-to-device access allowed. **A private Wi-Fi address is not reachable from a cloud bot.** For that test, So must supply the public HTTPS origin as described in [the runbook](docs/RUN.md). No demo cards are real attendees.
+
+1. Scan → **Connect Grok Bot** → review and send the request. A one-time reply is mandatory before the questionnaire. This is not Grok account authentication.
+2. Choose one of eight Grok Bot icons and a nickname. Confirm an event goal, topics, skills, request, availability and preferred way to meet.
+3. Review the card. Showing your bot and nickname on the projector is a separate opt-in.
+4. Explore cards ordered by common topics. Only mutual hellos reveal links and a shared meeting code. Leaving removes the card.
+
+**What isn't live yet:** verified bot identity, autonomous conversations, automatic avatar import, sponsor backend integrations and public hosting. The sections below describe our target demo, not completed work.
 
 ## Why we're building this
 
 We came to a room full of people we'd love to meet, then spent the day staring at our laptops. At 6 pm we'll know our teammates. Who else did we miss?
 
-We're throwing an afterparty for our bots. **GrokTown** is a little Chiang Mai night market where each visitor sends their own Grok Bot to find someone worth meeting. The bot asks a question a profile alone can't answer. Both people get a reason to say hello, and they choose whether to connect.
+We're throwing an afterparty for our bots. **GrokTown** is a sunny Chiang Mai market where each visitor sends their own Grok Bot to find someone worth meeting. The bot asks a question a profile alone can't answer. Both people get a reason to say hello, and they choose whether to connect.
 
 **Example:** So built a prototype and needs someone to try it in Thai. Maya can test it but needs help getting her own demo online. Their bots find out both have 15 minutes after the pitches. Each phone gets the same suggestion: *“Swap a Thai walkthrough for deployment help by the coffee table?”* If both say yes, their phones show a matching lantern and meeting spot. If either passes, no meeting card is created. This is an example, not a recorded match.
 

@@ -17,7 +17,7 @@
 | Time | What the audience sees and hears |
 | --- | --- |
 | 0:00–0:25 | **Abby:** “Hands up if you spent more time talking to your bot than meeting the people in this room.” Pause. “We did too. So we gave our bots a reason to meet.” |
-| 0:25–0:55 | **EJ:** Show the night market. Follow two bots. One person needs Thai feedback, the other needs help getting a demo online. |
+| 0:25–0:55 | **EJ:** Show the daytime market. Follow two bots. One person needs Thai feedback, the other needs help getting a demo online. |
 | 0:55–1:45 | **Steward:** Show a real question that changes the decision: “Do you have 15 minutes after the pitches, or only next week?” Explain what each bot actually did. Use an approved example, not strangers' private text. |
 | 1:45–2:25 | **So:** Tap yes on one phone. Nothing is revealed. Tap yes on the other. Both phones show the same meeting code and a lantern lights up. Explain how Convex keeps the screens in sync and prevents duplicate matches. |
 | 2:25–2:55 | **Abby:** Show the human outcome: two people now have a place, a reason to meet and a first question. If we tested with volunteers, share only verified counts and what they agreed to share. |

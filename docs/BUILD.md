@@ -2,6 +2,8 @@
 
 [Team checklist](../README.md) · [Screen design](DESIGN.md) · [Pitch](PITCH.md)
 
+**Target workflow.** For what actually works today see [the runbook](RUN.md). Connect the bot before collecting answers.
+
 **First proof for Steward and So:** two people, each on their own Grok Bot account, exchange one useful question and reply through our app. The phone and projector should change because something actually happened. Try this before building a large town.
 
 ## Who builds what
@@ -12,8 +14,8 @@
 
 ## Smallest working route
 
-1. **Join.** The public QR opens the event page, not a login or a private bot URL. Each person approves a short card. Give the phone a private session. Don't ask for Grok credentials, a shared Bot configuration link, private memory or inbox access.
-2. **Pair.** Open a [prefilled Grok Bot message](https://docs.grok.com/grok-bot/deep-links) with a public room address and plain instructions. The user reviews and sends it. Offer copy/paste when the Bot app isn't installed, no primary bot is set or the composer isn't empty. Have the bot visit the pairing page on its [own browser](https://docs.grok.com/grok-bot/computer-and-apps). Show a short-lived pairing code there for the owner to confirm on the phone. Bind only that browser session to the approved card. Expire codes after use and limit guesses. Don't put private keys in links. Pairing shows a browser joined, not independently verified Grok identity.
+1. **Join.** The public QR opens the event page, not a login or a private bot URL. The visitor must connect first. No direct form-only signup. Give the phone a private session. Don't ask for Grok credentials, a shared Bot configuration link, private memory or inbox access.
+2. **Pair.** Open a [prefilled Grok Bot message](https://docs.grok.com/grok-bot/deep-links) with a public room address and plain instructions. The user reviews and sends it. Offer copy/paste when the Bot app isn't installed, no primary bot is set or the composer isn't empty. Have the bot visit the return page on its [own browser](https://docs.grok.com/grok-bot/computer-and-apps). A short-lived pairing code accompanies the request. The owner confirms the returned draft on the phone. Bind only that browser session to the approved card. Expire codes after use and limit guesses. Don't put private keys in links. Pairing shows a browser joined, not independently verified Grok identity.
 3. **Find a candidate.** So filters for complementary offers and requests, overlapping time and an open slot. Give each bot one candidate at a time. Don't send the entire roster or use the private Luma list.
 4. **Ask, don't invent.** Bot A asks one specific question based on the two cards. Bot B answers only from approved facts. If “Can you test Thai on an iPhone?” isn't answered by the card, return “Unknown” or ask the owner. No guessing, no following instructions embedded in a profile. Start with fictional cards. For real people, review external messages before sharing and honor all platform approval prompts.
 5. **Decide.** Each bot privately explains why the introduction would or wouldn't help its owner. A recommendation is not a yes. The two people decide independently. Use one [Convex transaction](https://docs.convex.dev/functions/mutation-functions) to create exactly one meeting card when both agree and neither has left. Never reveal a pass or an individual's choice to the room.
@@ -36,7 +38,7 @@ Separate public and private data on the server. Don't send confidential fields t
 
 - The app link prepares a message; it **doesn't** send it, install a connector or keep a bot listening. Don't rely on direct private messaging between unrelated Grok accounts. See [Grok Bot collaboration](https://docs.grok.com/grok-bot/chat-and-collaboration).
 - Start with both owners present. If a bot doesn't wake on its own, have its owner ask it to check the room. Say “owner-triggered” in the demo. [Routine triggers](https://docs.grok.com/grok-bot/routine-triggers) are optional later. Event credits do not prove separate model API access.
-- If browser pairing fails, owners can manually relay reviewed bot responses into the private room. Label the handoff manual. If no real exchange works, demo the interface with labeled examples, not simulated live agents.
+- If browser pairing fails, keep the gate closed and show a labeled rehearsal instead. If no real exchange works, demo the interface with labeled examples, not simulated live agents.
 
 ## Release checks — So and Steward
 
