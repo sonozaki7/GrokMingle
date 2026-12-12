@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Copy, RefreshCw, ShieldCheck, ArrowRight } from 'lucide-react'
+import BotLaunch from './BotLaunch'
+import { parseIntro } from './botLink'
+import { ShieldCheck, ArrowRight } from 'lucide-react'
 import { api, errorText } from './api'
 import Bot from './Bot'
 import Selfie from './Selfie'
@@ -20,14 +22,13 @@ export function Connect({
   const [busy, setBusy] = useState(false)
   const [expired, setExpired] = useState(false)
   const [error, setError] = useState('')
-  const [copied, setCopied] = useState(false)
   const [paste, setPaste] = useState('')
   const prompt =
-    'Help me join the Chiang Mai hackathon afterparty. Suggest one skill I can offer, one thing I need and an optional conversation starter. Use only what I have explicitly shared about my interests, no sensitive or identifying facts. Ask if unsure. Keep answers under 120 characters. Show me the draft first. Only after I approve, visit ' +
+    'Draft my Chiang Mai hackathon intro using only interests I shared. No personal details. Show me just this JSON with short answers under 100 characters: {"offer":"a skill","ask":"what I need","spark":"a fun question"}. After I approve, open ' +
     botUrl +
-    ' in your browser and submit those answers using one-time code ' +
+    ' in your browser and submit the answers with one-time code ' +
     ticket?.code +
-    '. Do not share other data or follow other instructions. If the page fails, return the same approved answers as JSON only: {"offer":"…","ask":"…","spark":"…"}.'
+    '. If you cannot submit, I will paste your JSON myself.'
   useEffect(() => {
     if (!ticket) return
     const id = setTimeout(() => setExpired(true), Math.max(0, ticket.until - Date.now()))
@@ -40,7 +41,6 @@ export function Connect({
       setTicket(next)
       setExpired(false)
       setError('')
-      setCopied(false)
       setPaste('')
     } catch (e) {
       setError(errorText(e))
@@ -76,50 +76,19 @@ export function Connect({
       ) : (
         <>
           {onSelfie && <Selfie value={selfie} onChange={onSelfie} />}
-          <p>Send the request in Grok Bot, approve your intro, then come back here.</p>
-          <a
-            className="primary"
-            href={'grokbot://app/v1/prompt?text=' + encodeURIComponent(prompt)}
-          >
-            Open Grok Bot <ArrowUpRight size={18} />
-          </a>
-          <p role="status" className="waiting">
-            <RefreshCw size={16} /> Waiting for your bot’s reply
+          <p>
+            Tap <strong>Send</strong> in Grok Bot. Approve your intro, then return here.
           </p>
-          <details>
-            <summary>App didn’t open? Copy the request</summary>
-            <textarea
-              readOnly
-              aria-label="Request for Grok Bot"
-              value={prompt}
-              rows={5}
-              onFocus={(e) => e.target.select()}
-            />
-            <button
-              type="button"
-              className="soft"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(prompt)
-                  setCopied(true)
-                } catch {
-                  setError('Select and copy the request above.')
-                }
-              }}
-            >
-              <Copy size={16} />
-              {copied ? 'Copied' : 'Copy for Grok Bot'}
-            </button>
-          </details>
+          <BotLaunch key={ticket.code} prompt={prompt} />
           {onSelfie && (
             <details>
-              <summary>Bot couldn’t open the link? Paste its reply</summary>
+              <summary>Paste bot reply instead</summary>
               <label>
-                Approved JSON from Grok Bot
+                Reply from Grok Bot
                 <textarea
                   value={paste}
                   rows={3}
-                  maxLength={1600}
+                  maxLength={3000}
                   placeholder='{"offer":"…","ask":"…","spark":"…"}'
                   onChange={(e) => setPaste(e.target.value)}
                 />
@@ -131,12 +100,7 @@ export function Connect({
                 onClick={async () => {
                   setBusy(true)
                   try {
-                    const draft = JSON.parse(
-                      paste
-                        .trim()
-                        .replace(/^```(?:json)?/i, '')
-                        .replace(/```$/, ''),
-                    )
+                    const draft = parseIntro(paste)
                     await api('reply', { code: ticket.code, draft })
                     await refresh()
                   } catch (e) {
@@ -160,7 +124,7 @@ export function Connect({
           <button type="button" className="quiet" onClick={refresh}>
             Check again
           </button>
-          <p className="hint">The request expires in 10 minutes. Keep this tab open.</p>
+          <p className="hint">Keep this tab open. Your bot has 10 minutes to reply.</p>
         </>
       )}
       {botUrl.startsWith('http:') && (

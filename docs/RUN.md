@@ -68,7 +68,7 @@ EXA_API_KEY=your-exa-key ELEVENLABS_API_KEY=your-elevenlabs-key npm start
 
 ## Test the handoff
 
-1. Scan the square QR. On `/join`, tap **Connect Grok Bot**, then **Open Grok Bot**. If it does not open, copy the request into a private chat. Do not post it to a group.
+1. Scan the square QR. On `/join`, tap **Connect Grok Bot**, then **Open Grok Bot**. The [official web link](https://docs.grok.com/grok-bot/deep-links) can launch the installed phone or desktop app. Sign in, set a primary bot, clear the message box and tap Send. If blocked, try the direct link or **Copy request** into a private bot chat. On desktop open the active QR invitation in your browser, not the presenter homepage. Do not post it to a group.
 2. Grok Bot should show a draft and wait for approval, then submit offer, request and optional icebreaker with the one-time code. The code expires in 10 minutes. Opening the app does not unlock the form. Restarting pairing replaces the code.
 3. If the bot cannot open the page, paste its approved JSON on the phone: `{"offer":"…","ask":"…","spark":"…"}`. On the host, [the return form](http://localhost:4173/bot) accepts the same fictional draft. Either path proves the phone holds the code. It does not prove a Grok account.
 4. The phone checks about every three seconds. After the draft arrives there are 30 minutes to review. Joining is a separate consent. The browser stores a random participant key. Do not share browser sessions.

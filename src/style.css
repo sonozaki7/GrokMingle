@@ -927,3 +927,8 @@ summary {
   font-size: 0.9rem;
   color: #625453;
 }
+
+.bot-launch {display:grid;gap:10px;min-width:0}
+.sheet .bot-launch .primary, .sheet .bot-launch .soft {width:100%;margin:0}
+.sheet .bot-launch .hint {margin:0;font-size:.88rem;line-height:1.4}
+.sheet .bot-launch .quiet {min-height:44px;font-size:.88rem}

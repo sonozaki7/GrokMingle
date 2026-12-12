@@ -1,3 +1,4 @@
+import BotLaunch from './BotLaunch'
 import { useEffect, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { event, type Room } from '../shared/event'
@@ -85,26 +86,7 @@ export function Steer({ room, refresh }: { room: Room; refresh: () => Promise<vo
         <div className="afterparty-panel">
           {draft && <strong role="status">Draft ready · review before sharing</strong>}
           {prompt ? (
-            <>
-              <a
-                className="primary"
-                href={'grokbot://app/v1/prompt?text=' + encodeURIComponent(prompt)}
-              >
-                Open Grok Bot
-              </a>
-              <p className="hint">
-                Send the prompt in the app, then return here to review. Or edit below.
-              </p>
-              <details>
-                <summary>Copy the prompt instead</summary>
-                <textarea
-                  aria-label="Bot prompt"
-                  readOnly
-                  value={prompt}
-                  onFocus={(e) => e.target.select()}
-                />
-              </details>
-            </>
+            <BotLaunch key={request?.until} prompt={prompt} />
           ) : (
             <button className="soft" disabled={busy} onClick={() => void submit('request')}>
               Ask Grok Bot for a draft
