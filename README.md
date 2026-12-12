@@ -34,4 +34,4 @@ Already cloned it? From the project folder, run `git pull --ff-only`, `npm ci`, 
 <img src="docs/connect.png" width="30%" alt="Connect Grok Bot first"> <img src="docs/review.png" width="30%" alt="Approve your route and choose who sees each answer"> <img src="docs/follow.png" width="30%" alt="Follow your bot at the red taxi stop">
 </details>
 
-[Hosting & testing](docs/RUN.md) · [Design](docs/DESIGN.md) · [Team notes](docs/TEAM.md) · [Pitch](docs/PITCH.md) · [Contributor rules](AGENTS.md)
+[Hosting & testing](docs/RUN.md) · [Design](docs/DESIGN.md) · [Team notes](docs/TEAM.md) · [Pitch](docs/PITCH.md) · [Product requirements](docs/PRD.md) · [Technical specification](docs/TECH_SPEC.md) · [Contributor rules](AGENTS.md)
