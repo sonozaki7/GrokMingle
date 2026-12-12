@@ -10,6 +10,8 @@ import './team.css'
 type Scene = (typeof script.scenes)[number]
 const cast = (id: string) => script.cast.find((c) => c.id === id)!
 const pair = (scene: Scene) => scene.turns.slice(0, 2).map((t) => cast(t.speaker))
+const isMatchScene = (scene: Scene): scene is Scene & { matched: true; meet: string; opener: string; code: string } =>
+  scene.matched === true
 
 // Independent of the room: no session, polling, live attendees, hellos or API writes.
 export default function TeamDemo() {
@@ -61,7 +63,8 @@ function Conversation({ scene }: { scene: Scene }) {
   const line = turns[step]
   const exchange = turns.slice(0, step + 1).slice(-2)
   const decision = step - turns.length
-  const matched = decision === 2
+  const matched = isMatchScene(scene) && decision === 2
+  const noMatchOutcome = !scene.matched && step >= turns.length
   const hasAudio = turns.some((t) => clip(t.id))
   const brief = first.id === 'so' ? approvedBrief() : ''
   const destination = second.home as Area
@@ -139,7 +142,7 @@ function Conversation({ scene }: { scene: Scene }) {
         <div className="scene-header">
           <div>
             <div className="eyebrow">
-              Grok Bots · {first.name} + {second.name}
+              Grok Bots - {first.name} + {second.name}
             </div>
             <h2>{scene.title}</h2>
           </div>
@@ -168,7 +171,7 @@ function Conversation({ scene }: { scene: Scene }) {
             <p>{scene.goal}</p>
             {brief && (
               <div className="profile-brief">
-                <strong>So · Exa profile preview</strong>
+                <strong>So - Exa profile preview</strong>
                 <p>{brief}</p>
               </div>
             )}
@@ -181,10 +184,21 @@ function Conversation({ scene }: { scene: Scene }) {
               <span aria-hidden="true">🏮</span>
               <Bot kind={second.kind} />
             </div>
-            <div className="eyebrow">Both said hello · Sample code</div>
+            <div className="eyebrow">Both said hello - Sample code</div>
             <h2>{scene.code}</h2>
             <b>{scene.meet}</b>
             <p>{scene.opener}</p>
+          </div>
+        ) : noMatchOutcome ? (
+          <div className="meet-ticket no-match" role="status">
+            <div className="duo">
+              <Bot kind={first.kind} />
+              <span aria-hidden="true">👋</span>
+              <Bot kind={second.kind} />
+            </div>
+            <div className="eyebrow">No Match</div>
+            <h2>{'reason' in scene ? scene.reason : 'Different vibes'}</h2>
+            <p>{'detail' in scene ? scene.detail : ''}</p>
           </div>
         ) : (
           <div className="lines" role="log" aria-label="Conversation">
@@ -194,7 +208,7 @@ function Conversation({ scene }: { scene: Scene }) {
                 <div key={turn.id} className={'line' + (who.id === first.id ? '' : ' reply')}>
                   <Bot kind={who.kind} />
                   <div>
-                    <b>{who.name}’s bot</b>
+                    <b>{who.name}'s bot</b>
                     <p>{turn.text}</p>
                   </div>
                 </div>
@@ -203,9 +217,9 @@ function Conversation({ scene }: { scene: Scene }) {
           </div>
         )}
         {unavailable && line && (
-          <small role="status">Voice unavailable · continuing with captions</small>
+          <small role="status">Voice unavailable - continuing with captions</small>
         )}
-        {decision >= 0 && !matched && (
+        {decision >= 0 && !matched && !noMatchOutcome && (
           <p className="decision" role="status">
             {decision === 0
               ? 'The bots made a suggestion. Both people decide.'
@@ -213,7 +227,7 @@ function Conversation({ scene }: { scene: Scene }) {
           </p>
         )}
         <div className="actions">
-          {matched ? (
+          {matched || noMatchOutcome ? (
             <button
               className="primary"
               onClick={() => {
@@ -224,9 +238,13 @@ function Conversation({ scene }: { scene: Scene }) {
             >
               <RotateCcw size={17} /> Replay
             </button>
-          ) : decision >= 0 ? (
+          ) : decision >= 0 && scene.matched ? (
             <button className="primary" onClick={advance}>
-              <Check size={19} /> Simulate {decision === 0 ? first.name : second.name}’s hello
+              <Check size={19} /> Simulate {decision === 0 ? first.name : second.name}'s hello
+            </button>
+          ) : step === turns.length - 1 && !scene.matched ? (
+            <button className="primary" onClick={advance}>
+              <ArrowRight size={17} /> See outcome
             </button>
           ) : (
             <>

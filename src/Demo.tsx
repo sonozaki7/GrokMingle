@@ -21,9 +21,12 @@ interface Scene {
   title: string
   goal: string
   turns: Turn[]
-  meet: string
-  opener: string
-  code: string
+  matched: boolean
+  meet?: string
+  opener?: string
+  code?: string
+  reason?: string
+  detail?: string
 }
 
 interface Script {
@@ -244,9 +247,18 @@ export function DemoPlayer({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="outcome">
-        <p><strong>Meet:</strong> {scene.meet}</p>
-        <p><strong>Opener:</strong> {scene.opener}</p>
-        <p className="code"><strong>Code:</strong> {scene.code}</p>
+        {scene.matched ? (
+          <>
+            <p><strong>Meet:</strong> {scene.meet}</p>
+            <p><strong>Opener:</strong> {scene.opener}</p>
+            <p className="code"><strong>Code:</strong> {scene.code}</p>
+          </>
+        ) : (
+          <>
+            <p className="no-match"><strong>No Match:</strong> {scene.reason}</p>
+            <p className="detail">{scene.detail}</p>
+          </>
+        )}
       </div>
 
       <div className="controls">
