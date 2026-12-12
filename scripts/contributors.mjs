@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trimEnd()
@@ -25,7 +25,11 @@ if (mode === 'install') {
 } else if (mode === 'message') {
   check(git('var', 'GIT_AUTHOR_IDENT'), git('var', 'GIT_COMMITTER_IDENT'), readFileSync(target, 'utf8'), 'Commit')
 } else if (mode === 'history') {
-  const range = base && !/^0+$/.test(base) ? base + '..' + target : target
+  // A teammate may have pushed a commit we haven't fetched. Inspect the
+  // full local history then let Git report any non-fast-forward normally.
+  const known = base && !/^0+$/.test(base) &&
+    spawnSync('git', ['cat-file', '-e', base + '^{commit}'], { stdio: 'ignore' }).status === 0
+  const range = known ? base + '..' + target : target
   for (const sha of git('rev-list', range, '--').split('\n').filter(Boolean)) {
     const [author, committer, message] = git('show', '-s', '--format=%an <%ae>%x00%cn <%ce>%x00%B', sha).split('\0')
     check(author, committer, message, sha.slice(0, 8))
