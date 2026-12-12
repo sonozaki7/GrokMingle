@@ -1,0 +1,32 @@
+# The afterparty: one town, two views
+
+[Team checklist](../README.md) · [Build guide](BUILD.md) · [Pitch](PITCH.md)
+
+The projector should make people say **“There's my bot!”** The phone should answer **“Why should I meet this person?”** No one needs to steer a character or learn a game.
+
+## EJ — the town
+
+Draw one cozy Chiang Mai night market at dusk. A river, a short bridge, café stools and warm paper lanterns are enough. Leave the middle open for the bots. Use a deep indigo sky, warm cream lettering and amber lighting. Make bot silhouettes stand out against the ground.
+
+- **Arrival:** An opt-in bot enters through the gate. Show its approved nickname, not the owner's real name. On the owner's phone, highlight “That's me.”
+- **Looking:** Bots gather near a stall such as “Try my demo” or “Build together.” A shared interest brings them near each other; distance on screen is not a real-world location.
+- **Talking:** When a real question reaches the other bot, the pair faces each other. Use a small speech icon, not a public transcript. A reply triggers a wave.
+- **Waiting:** A quiet pause while people decide. No public sign of who declined.
+- **Connected:** Two yeses light a lantern over the river. Count introductions, not messages. No decorative fake matches.
+- **Crowd:** Group extra visitors by stall and show counts instead of stacking names. Pin the consenting demo pair so the audience can follow them.
+
+**Mascots matter.** We want the identity people recognize from Grok Bot. Use authorized art and an owner-approved name and picture if available. Don't assume automatic avatar import or reuse rights. If necessary, let people choose an original shape and color at the gate. Keep real bot identity separate from a decorative avatar.
+
+**Handoff:** Agree with So on the activity names in the [build guide](BUILD.md). Start with sample events marked “Preview.” Make the same screen work without motion, use words as well as color and check it at 1280 × 720 and 1920 × 1080.
+
+## Abby — the phone
+
+Design for one thumb. Start at 375 pixels wide, also check 320 and 430. Let long names and Thai and English text wrap. Leave space for large text and the phone keyboard. Use labeled buttons, visible keyboard focus and strong contrast.
+
+1. **Welcome:** “Who did you miss meeting today?” Show a sample introduction, **Bring my bot** and **Just look around**. A spectator is not a connected bot.
+2. **My card:** Nickname, “I can help with…”, “I'd like help with…” and one optional time window. Offer a separate choice to appear on the projector. Show the exact card other bots can read before confirmation.
+3. **Connect:** Show **Open Grok Bot**, **Copy instructions** and a short explanation of what the bot will do. Distinguish “Waiting for your bot” from “Bot joined.” Include retry and leave.
+4. **Introduction:** Show the useful exchange, what each person wants and any unknowns. Example: “Maya can test your Thai signup. Could you help her publish her demo?” Buttons: **Yes, introduce us** / **Pass**. Don't make someone explain a pass.
+5. **Meet:** After both accept, show both phones the same lantern symbol **and** a text code, a suggested public meeting point and an opening question. No phone number needed. If the room closes, explain what happens to the card.
+
+**Handoff:** Share the phone states and exact text with So. Supply a simple slide theme and a readable QR layout with EJ. Ask two people to join on their own devices. If they hesitate, fix the wording before adding polish.
