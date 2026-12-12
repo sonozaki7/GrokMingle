@@ -173,11 +173,13 @@ function Resident({
   bot,
   follow,
   select,
+  speaking,
   still,
 }: {
   bot: Sprite
   follow: boolean
   select: () => void
+  speaking: boolean
   still: boolean
 }) {
   const prev = useRef(bot)
@@ -214,7 +216,7 @@ function Resident({
     <button
       ref={node}
       type="button"
-      className={bot.size < 40 ? 'resident dense' : 'resident'}
+      className={speaking ? 'resident speaking' : bot.size < 40 ? 'resident dense' : 'resident'}
       style={style}
       aria-label={'Follow ' + (bot.alias || event.bots[bot.kind] + ' bot')}
       aria-pressed={follow}
@@ -242,14 +244,25 @@ const sampleCrowd = Array.from({ length: 150 - demo.length }, (_, i) => ({
   area: entries[(i + 1) % entries.length],
 }))
 
-export default function TownMap({ room, personal = false }: { room: Room; personal?: boolean }) {
+type Story = { speaker?: string; focus?: Area; matched: boolean; pair: string[] }
+export default function TownMap({
+  room,
+  personal = false,
+  story,
+}: {
+  room: Room
+  personal?: boolean
+  story?: Story
+}) {
   const owner = personal ? room.me : null
   const [camera, setCamera] = useState<Camera>(() =>
-    owner
-      ? { ...center, zoom: 2.8 }
-      : window.innerWidth < 600
-        ? { x: 600, y: 233, zoom: 1.68 }
-        : center,
+    story
+      ? center
+      : owner
+        ? { ...center, zoom: 2.8 }
+        : window.innerWidth < 600
+          ? { x: 600, y: 233, zoom: 1.68 }
+          : center,
   )
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(
@@ -266,6 +279,20 @@ export default function TownMap({ room, personal = false }: { room: Room; person
   const world = useRef<HTMLDivElement>(null)
   const hills = useRef<HTMLDivElement>(null)
   const preview = room.total === 0
+  const focus = story?.focus
+  const scripted = !!story
+  useEffect(() => {
+    if (!scripted) return
+    setSelected('')
+    setPlace(undefined)
+    setCamera(
+      focus
+        ? bound(
+            focus === 'friends' ? { x: 600, y: 280, zoom: 2.05 } : { ...spot[focus], zoom: 2.45 },
+          )
+        : center,
+    )
+  }, [focus, scripted])
   const still = paused || reduced
   useEffect(() => {
     const query = matchMedia('(prefers-reduced-motion: reduce)')
@@ -432,7 +459,13 @@ export default function TownMap({ room, personal = false }: { room: Room; person
       <div className="map-tools">
         <div className="count">
           <UsersRound size={16} />
-          {preview ? (dressRehearsal ? '150 sample bots' : 'Sample bots') : room.total + ' joined'}
+          {story
+            ? 'Team simulation'
+            : preview
+              ? dressRehearsal
+                ? '150 sample bots'
+                : 'Sample bots'
+              : room.total + ' joined'}
         </div>
         {grouped ? (
           <BotFinder people={people} follow={track} />
@@ -530,6 +563,9 @@ export default function TownMap({ room, personal = false }: { room: Room; person
               <Resident
                 bot={bot}
                 key={bot.id}
+                speaking={
+                  story?.speaker === bot.id || (!!story?.matched && story.pair.includes(bot.id))
+                }
                 follow={bot.id === chosen?.id}
                 select={() => follow(bot)}
                 still={still}

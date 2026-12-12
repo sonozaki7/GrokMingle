@@ -68,7 +68,7 @@ export function positionBots(people: Visitor[]): Sprite[] {
     const columns = Math.ceil(Math.sqrt(n * 2.6))
     const rows = Math.ceil(n / columns)
     group.forEach((p, i) => {
-      const angle = (Math.PI * 2 * i) / n
+      const angle = (Math.PI * 2 * i) / n + (n === 2 ? Math.PI / 2 : 0)
       const row = Math.floor(i / columns)
       const count = Math.min(columns, n - columns * row)
       const col = (i % columns) - (count - 1) / 2

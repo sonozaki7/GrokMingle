@@ -362,6 +362,9 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(
-  location.pathname === '/bot' ? <BotReply /> : <App />,
-)
+const root = createRoot(document.getElementById('root')!)
+if (location.pathname === '/' && new URLSearchParams(location.search).get('demo') === 'team') {
+  void import('./demo/TeamDemo').then(({ default: TeamDemo }) => root.render(<TeamDemo />))
+} else {
+  root.render(location.pathname === '/bot' ? <BotReply /> : <App />)
+}
