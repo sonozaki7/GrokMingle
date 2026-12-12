@@ -42,4 +42,4 @@ Use fictional profiles for a live test.
 <img src="docs/buddy.png" width="30%" alt="Choose a mascot and nickname after pairing"> <img src="docs/goals.png" width="30%" alt="Choose a goal and interests"> <img src="docs/review.png" width="30%" alt="Approve your route and choose who sees each answer">
 </details>
 
-[Hosting & testing](docs/RUN.md) · [Design](docs/DESIGN.md) · [Team notes](docs/TEAM.md) · [Pitch](docs/PITCH.md) · [Product requirements](docs/PRD.md) · [Technical specification](docs/TECH_SPEC.md) · [Contributor rules](AGENTS.md)
+[Hosting & testing](docs/RUN.md) · [Design](docs/DESIGN.md) · [Team notes](docs/TEAM.md) · [Pitch](docs/PITCH.md) · [Product requirements](docs/PRD.md) · [Technical specification](docs/TECH_SPEC.md) · [Contributor rules](AGENTS.md) · [UI mockup](docs/mockup/index.html)
