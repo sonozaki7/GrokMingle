@@ -32,6 +32,8 @@ Use fictional profiles for a live test.
 3. **Choose.** Pick a mascot and nickname, one goal and 1–3 interests. Review the route. **Sharing** sets who sees each answer. Pick **Bot only** to appear on the projector anonymously, or **Bot + name**. The default is **Off map**. An optional selfie stays off the map.
 4. **Meet.** Open two browsers with bot chats left on. A chat starts on its own when both bots share a stop. Lines follow GrokMingle’s rules and member-visible answers. **Guide** sends context you type. Typing speaks as you. **Pitch a plan** and **Ask when** steer the bot. **Connect** on both sides shows mutual fields and optional selfies in that chat. Chat does not wait for Connect.
 
+**Live lanterns:** [Convex](docs/CONVEX.md) signals a mutual connection when both guests are on the map. The hosted room keeps working through ordinary refreshes if the signal drops.
+
 **Big crowd?** Open the [100-bot preview](http://localhost:4173/?demo=100) in an empty room. Tap a sign, or use **Find bot**. The ordinary projector keeps the four team bots and adds guests who opt in.
 
 **Wi-Fi rehearsal?** A cloud bot needs the host’s public HTTPS link. If it cannot submit, paste the approved JSON on the phone, or open [the return form](http://localhost:4173/bot) on the host with the code and fictional answers. **Ctrl+C** stops the server and clears the room. A guest drops off the map after 90 seconds away and the chat ends. The card is deleted after 10 minutes away, or 8 hours after they joined.

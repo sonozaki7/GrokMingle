@@ -501,3 +501,33 @@ test('a quick setup can skip availability and meetup style without guessing them
   assert.equal(p.snapshot('a', '', '').me?.time, '')
   assert.equal(p.snapshot('a', '', '').me?.mode, '')
 })
+
+test('a private profile link also keeps its fetched facts and source URLs out of mutual cards', () => {
+  const party = new Party()
+  const highlights = {
+    title: 'Only the owner sees this',
+    facts: ['Test fact'],
+    sourceUrl: 'https://example.com/source',
+    conversationStarter: 'Ask about the project',
+    fetchedAt: 42,
+  }
+  pair(party, 'a')
+  pair(party, 'b')
+  const view = (key: string) => party.snapshot(key, '', '')
+  assert.equal(
+    party.join('a', {
+      ...sample,
+      projectHighlights: highlights,
+      sharing: { ...memberSharing, link: 'private' },
+    }),
+    null,
+  )
+  assert.equal(party.join('b', { ...sample, alias: 'Plum' }), null)
+  assert.ok(party.hello('a', view('b').me!.id, true))
+  assert.ok(party.hello('b', view('a').me!.id, true))
+  assert.ok(view('b').others[0].meeting)
+  assert.deepEqual(view('a').me!.projectHighlights, highlights)
+  omitted(view('b').others[0], 'projectHighlights')
+  noLeak(view('b'), highlights.sourceUrl)
+  noLeak(view(''), highlights.title)
+})
