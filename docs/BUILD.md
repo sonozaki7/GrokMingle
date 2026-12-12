@@ -9,8 +9,8 @@
 ## Who builds what
 
 - **So:** Proposed stack: React and TypeScript for the web app, Convex to store room activity and update connected screens. Own the project setup, participant sessions, permissions, matching, decisions, integration, hosting and release. Use Grok Build for implementation at the event.
-- **Steward:** Own the bot-facing pages and exchange tests. The bot should see a small, readable web page with one current task, allowed actions and clear confirmation. Coordinate with So on the interface below.
-- **EJ and Abby:** Own the town and phone views. Start from the example in the README and the same state names. Use labeled test data until real events arrive. So integrates the views.
+- **Steward and Abby:** Own the town view, phone view and UX. Start from the example in the README and the same state names. Use labeled test data until real events arrive. So integrates the views.
+- **EJ:** Own Exa and ElevenLabs integrations. Exa for public portfolio lookup; ElevenLabs for audio introductions. Coordinate with So on the interface below.
 
 ## Smallest working route
 
@@ -42,6 +42,7 @@ Separate public and private data on the server. Don't send confidential fields t
 
 ## Release checks — So and Steward
 
+- [ ] **Switch this repo to public before 3:30 PM ICT.** A private repo disqualifies the submission.
 - [ ] Two distinct accounts, two phones, one real question and reply. A third incompatible card gets no forced match.
 - [ ] One yes, pass, timeout, withdrawal or an unrelated room visitor cannot reveal the meeting card or private transcript.
 - [ ] Refresh, double tap and simultaneous approvals still produce one introduction. Expired codes fail.
