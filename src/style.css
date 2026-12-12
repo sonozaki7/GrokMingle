@@ -860,3 +860,118 @@ summary {
     font-size: 1.2rem;
   }
 }
+
+/* Exa & ElevenLabs integration styles */
+.highlights-preview,
+.project-highlights {
+  background: #fffdf8;
+  border: 1px solid #f0e6d9;
+  border-radius: 14px;
+  padding: 14px;
+  margin: 12px 0;
+}
+.highlights-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #9c5c2c;
+  margin-bottom: 8px;
+}
+.highlights-header .icon {
+  margin-left: auto;
+  width: 28px;
+  min-height: 28px;
+  color: #8c6c5c;
+}
+.highlights-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #3a3131;
+  margin-bottom: 8px !important;
+}
+.highlights-facts {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  color: #5a4a47;
+}
+.highlights-facts li {
+  margin-bottom: 4px;
+}
+.highlights-starter {
+  font-size: 0.88rem;
+  font-style: italic;
+  color: #6a5a57;
+  background: #fff7ec;
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-bottom: 8px !important;
+}
+.highlights-source,
+.highlights-link {
+  font-size: 0.82rem;
+  color: #a33724;
+}
+.highlights-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.enrich-row {
+  margin: 8px 0;
+}
+.voice-input {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #f8f6f5;
+  border-radius: 12px;
+}
+.voice-input .soft {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.voice-input .hint {
+  margin: 0;
+  text-align: center;
+}
+.recording {
+  background: #ffe5e5 !important;
+  border-color: #e57373 !important;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.lang-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  margin: 12px 0;
+}
+.lang-toggle .chip {
+  padding: 6px 12px;
+  min-height: 36px;
+}
+.lang-toggle .chip.muted {
+  background: #f4f0ee;
+  border-color: #e0d8d4;
+  color: #8a7a76;
+}
+.listen-row {
+  margin: 10px 0;
+}
+.listen-btn {
+  width: 100%;
+}

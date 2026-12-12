@@ -1,6 +1,13 @@
 import express from 'express'
 import { networkInterfaces } from 'node:os'
 import { Party, ownerKey } from './room'
+import { fetchHighlights, isConfigured as isExaConfigured } from './exa'
+import {
+  textToSpeech,
+  speechToText,
+  isConfigured as isElevenLabsConfigured,
+  type SupportedLanguage,
+} from './elevenlabs'
 
 const port = Number(process.env.PORT || 4173)
 const dev = process.argv.includes('--dev')
@@ -88,6 +95,55 @@ app.post('/api/pair', (_, res) => {
   if (!value) return res.status(429).json({ error: 'Too many requests. Try again shortly.' })
   res.json(value)
 })
+
+app.get('/api/capabilities', (_, res) => {
+  res.json({
+    exaConfigured: isExaConfigured(),
+    elevenLabsConfigured: isElevenLabsConfigured(),
+  })
+})
+
+app.post('/api/exa/enrich', async (req, res) => {
+  const url = req.body?.url
+  if (typeof url !== 'string' || !url.trim()) {
+    return res.status(400).json({ error: 'URL is required.' })
+  }
+  const result = await fetchHighlights(url)
+  if (result.error) {
+    return res.status(result.highlights ? 200 : 400).json(result)
+  }
+  res.json(result)
+})
+
+app.post('/api/tts', async (req, res) => {
+  const text = req.body?.text
+  const lang = req.body?.lang as SupportedLanguage | undefined
+  if (typeof text !== 'string' || !text.trim()) {
+    return res.status(400).json({ error: 'Text is required.' })
+  }
+  if (lang && lang !== 'en' && lang !== 'th') {
+    return res.status(400).json({ error: 'Invalid language. Use "en" or "th".' })
+  }
+  const result = await textToSpeech(text, lang || 'en')
+  if (result.error || !result.audio) {
+    return res.status(result.audio ? 200 : 400).json({ error: result.error })
+  }
+  res.set('Content-Type', 'audio/mpeg')
+  res.set('Cache-Control', 'private, max-age=3600')
+  res.send(result.audio)
+})
+
+app.post('/api/stt', express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '25mb' }), async (req, res) => {
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+    return res.status(400).json({ error: 'Audio data is required.' })
+  }
+  const result = await speechToText(req.body)
+  if (result.error) {
+    return res.status(result.text ? 200 : 400).json(result)
+  }
+  res.json(result)
+})
+
 app.use('/api', (_, res) => res.status(404).json({ error: 'Unknown endpoint.' }))
 const fail: express.ErrorRequestHandler = (_err, _req, res, _next) => {
   res.status(400).json({ error: 'Invalid request.' })

@@ -29,6 +29,14 @@ export const event = {
   ],
 } as const
 
+export interface ProjectHighlights {
+  title: string
+  facts: string[]
+  sourceUrl: string
+  conversationStarter: string
+  fetchedAt: number
+}
+
 export interface Draft {
   offer: string
   ask: string
@@ -44,10 +52,16 @@ export interface Card extends Draft {
   mode: string
   link: string
   project: boolean
+  projectHighlights: ProjectHighlights | null
 }
 
 export type Visitor = Pick<Card, 'alias' | 'kind'> & { id: string }
 export type Member = Card & { id: string }
+export type Capabilities = {
+  exaConfigured: boolean
+  elevenLabsConfigured: boolean
+}
+
 export type Room = {
   visitors: Visitor[]
   total: number
@@ -57,4 +71,5 @@ export type Room = {
   firstDraft: Draft | null
   joinUrl: string
   publicBotUrl: string
+  capabilities: Capabilities
 }

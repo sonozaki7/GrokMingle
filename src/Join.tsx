@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, Check, Dices, Eye, Link2 } from 'lucide-react'
-import { event, type Card, type Room } from '../shared/event'
+import { useState, useRef, type FormEvent } from 'react'
+import { ArrowRight, Check, Dices, Eye, Link2, Sparkles, X, Mic, Loader2 } from 'lucide-react'
+import { event, type Card, type Room, type ProjectHighlights } from '../shared/event'
 import Bot from './Bot'
 import { api, blank, errorText } from './api'
 
@@ -8,6 +8,47 @@ export function Avatar({ kind }: { kind: number }) {
   return (
     <div className="avatar">
       <Bot kind={kind} />
+    </div>
+  )
+}
+
+function HighlightsPreview({
+  highlights,
+  onClear,
+}: {
+  highlights: ProjectHighlights
+  onClear: () => void
+}) {
+  return (
+    <div className="highlights-preview">
+      <div className="highlights-header">
+        <Sparkles size={16} />
+        <span>Project preview</span>
+        <button type="button" className="icon" aria-label="Remove highlights" onClick={onClear}>
+          <X size={16} />
+        </button>
+      </div>
+      {highlights.title && <p className="highlights-title">{highlights.title}</p>}
+      {highlights.facts.length > 0 && (
+        <ul className="highlights-facts">
+          {highlights.facts.map((fact, i) => (
+            <li key={i}>{fact}</li>
+          ))}
+        </ul>
+      )}
+      {highlights.conversationStarter && (
+        <p className="highlights-starter">
+          <strong>Conversation starter:</strong> {highlights.conversationStarter}
+        </p>
+      )}
+      <p className="highlights-source">
+        Source:{' '}
+        <a href={highlights.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">
+          {highlights.sourceUrl.length > 50
+            ? highlights.sourceUrl.slice(0, 47) + '...'
+            : highlights.sourceUrl}
+        </a>
+      </p>
     </div>
   )
 }
@@ -92,10 +133,97 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [consent, setConsent] = useState(false)
+  const [enriching, setEnriching] = useState(false)
+  const [enrichError, setEnrichError] = useState('')
+  const [recording, setRecording] = useState(false)
+  const [transcribing, setTranscribing] = useState(false)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const audioChunksRef = useRef<Blob[]>([])
+
   function patch(fields: Partial<Card>) {
     setForm((prev) => ({ ...prev, ...fields }))
     setConsent(false)
     setError('')
+  }
+
+  async function enrichWithExa() {
+    if (!form.link || enriching) return
+    setEnriching(true)
+    setEnrichError('')
+    try {
+      const result = await api<{ highlights: ProjectHighlights | null; error: string | null }>(
+        'exa/enrich',
+        { url: form.link }
+      )
+      if (result.error) {
+        setEnrichError(result.error)
+      } else if (result.highlights) {
+        patch({ projectHighlights: result.highlights })
+      }
+    } catch (err) {
+      setEnrichError(errorText(err))
+    } finally {
+      setEnriching(false)
+    }
+  }
+
+  async function startRecording() {
+    if (recording) return
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' })
+      audioChunksRef.current = []
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data)
+      }
+
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop())
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+        await transcribeAudio(audioBlob)
+      }
+
+      mediaRecorderRef.current = mediaRecorder
+      mediaRecorder.start()
+      setRecording(true)
+    } catch {
+      setError('Could not access microphone. Check browser permissions.')
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorderRef.current && recording) {
+      mediaRecorderRef.current.stop()
+      setRecording(false)
+    }
+  }
+
+  async function transcribeAudio(audioBlob: Blob) {
+    setTranscribing(true)
+    try {
+      const response = await fetch('/api/stt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/webm', 'X-Participant': localStorage.getItem('mingle-session') || '' },
+        body: audioBlob,
+        signal: AbortSignal.timeout(60000),
+      })
+      const result = await response.json()
+      if (result.text) {
+        const lines = result.text.split(/[.!?]\s*/).filter((s: string) => s.trim())
+        if (lines.length >= 2) {
+          patch({ offer: lines[0].slice(0, 160), ask: lines[1].slice(0, 160) })
+        } else if (lines.length === 1) {
+          patch({ offer: lines[0].slice(0, 160) })
+        }
+      } else if (result.error) {
+        setError(result.error)
+      }
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setTranscribing(false)
+    }
   }
   function move(to: number) {
     setStep(to)
@@ -205,6 +333,31 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
               details.
             </p>
             {!room.me && <p role="status">Draft received. Edit anything before sharing.</p>}
+            {room.capabilities.elevenLabsConfigured && (
+              <div className="voice-input">
+                <button
+                  type="button"
+                  className={recording ? 'soft recording' : 'soft'}
+                  disabled={transcribing}
+                  onClick={recording ? stopRecording : startRecording}
+                >
+                  {transcribing ? (
+                    <>
+                      <Loader2 size={18} className="spin" /> Transcribing…
+                    </>
+                  ) : recording ? (
+                    <>
+                      <Mic size={18} /> Stop recording
+                    </>
+                  ) : (
+                    <>
+                      <Mic size={18} /> Speak your offer &amp; need
+                    </>
+                  )}
+                </button>
+                <p className="hint">Say what you can help with and what you need in one message.</p>
+              </div>
+            )}
             <label>
               What could you help someone do?
               <textarea
@@ -261,16 +414,50 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
               pick={(mode) => patch({ mode })}
             />
             <label>
-              <Link2 size={16} /> Public profile or project <small>Optional</small>
+              <Link2 size={16} /> Public project link <small>Optional</small>
               <input
                 type="url"
-                placeholder="https://…  LinkedIn, GitHub, X or any site"
+                placeholder="https://…  GitHub, Devpost, portfolio or any public site"
                 maxLength={250}
                 value={form.link}
-                onChange={(e) => patch({ link: e.target.value.trim() })}
+                onChange={(e) => {
+                  patch({ link: e.target.value.trim(), projectHighlights: null })
+                  setEnrichError('')
+                }}
               />
             </label>
-            <p className="hint">Only shared after you both say hello. We never fetch this link.</p>
+            {room.capabilities.exaConfigured && form.link && !form.projectHighlights && (
+              <div className="enrich-row">
+                <button
+                  type="button"
+                  className="soft"
+                  disabled={enriching || !form.link}
+                  onClick={enrichWithExa}
+                >
+                  {enriching ? (
+                    <>
+                      <Loader2 size={16} className="spin" /> Fetching…
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={16} /> Preview project highlights
+                    </>
+                  )}
+                </button>
+                {enrichError && <p className="hint" style={{ color: '#a33724' }}>{enrichError}</p>}
+              </div>
+            )}
+            {form.projectHighlights && (
+              <HighlightsPreview
+                highlights={form.projectHighlights}
+                onClear={() => patch({ projectHighlights: null })}
+              />
+            )}
+            <p className="hint">
+              {form.projectHighlights
+                ? 'These highlights will appear on your card for mutual connections.'
+                : 'Your link is shared only after you both say hello.'}
+            </p>
           </>
         )}
         {step === 2 && (
@@ -278,6 +465,15 @@ export function Join({ room, finish }: { room: Room; finish: () => Promise<void>
             <p>Room members can read this card. Your link stays hidden until you both say hello.</p>
             <Details card={{ ...form, link: '' }} />
             {form.link && <p>Mutual connections only: {form.link}</p>}
+            {form.projectHighlights && (
+              <>
+                <p><strong>Project highlights (visible to mutual connections):</strong></p>
+                <HighlightsPreview
+                  highlights={form.projectHighlights}
+                  onClear={() => patch({ projectHighlights: null })}
+                />
+              </>
+            )}
             {room.me && <p>Saving changes resets your hellos.</p>}
             <label className="check">
               <input

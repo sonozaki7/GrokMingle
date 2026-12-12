@@ -25,6 +25,29 @@ PUBLIC_ORIGIN=https://your-event-host.example PORT=4173 npm start
 
 Replace the example address before use. The projector gets its QR from the server, not an arbitrary browser Host header. Re-download the QR when changing hosts. Treat the local HTTP version as a test with fictional details only.
 
+## Optional integrations — Exa and ElevenLabs
+
+GrokMingle supports optional sponsor integrations that enhance the experience when API keys are provided. The core join → pair → mutual-match flow works without them.
+
+| Variable | Purpose | Required |
+| --- | --- | --- |
+| `EXA_API_KEY` | Exa API key for fetching project highlights from attendee-supplied URLs | No |
+| `ELEVENLABS_API_KEY` | ElevenLabs API key for text-to-speech and speech-to-text features | No |
+| `ELEVENLABS_VOICE_ID` | Custom ElevenLabs voice ID (defaults to multilingual stock voice) | No |
+
+**Privacy rules:**
+- Exa only fetches URLs the attendee explicitly enters. It never searches by name or infers identity.
+- Fetched highlights are shown to the owner first so they can review/clear before sharing.
+- ElevenLabs audio plays privately on the phone view only. The same text is always visible on screen.
+- API keys are never sent to the browser. The `/api/capabilities` endpoint reports only which integrations are configured (boolean), not the keys themselves.
+
+To enable integrations locally:
+
+```sh
+npm run build
+EXA_API_KEY=your-exa-key ELEVENLABS_API_KEY=your-elevenlabs-key npm start
+```
+
 ## Steward — test the handoff
 
 1. From a phone, scan the square's QR. On /join, press Connect Grok Bot. The next button opens a [prefilled message](https://docs.grok.com/grok-bot/deep-links). If there is no primary bot or the link doesn't open, copy the same request into Grok Bot. Do not post it to a group.

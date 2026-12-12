@@ -16,6 +16,9 @@ import {
   QrCode,
   Download,
   X,
+  Volume2,
+  Loader2,
+  ExternalLink,
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/nunito'
@@ -221,6 +224,106 @@ function Town({ room }: { room: Room }) {
     </main>
   )
 }
+
+function ListenButton({
+  text,
+  lang,
+  disabled,
+}: {
+  text: string
+  lang: 'en' | 'th'
+  disabled?: boolean
+}) {
+  const [playing, setPlaying] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+
+  async function handleListen() {
+    if (playing && audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.currentTime = 0
+      setPlaying(false)
+      return
+    }
+    setLoading(true)
+    try {
+      const key = localStorage.getItem('mingle-session') || ''
+      const response = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Participant': key },
+        body: JSON.stringify({ text, lang }),
+        signal: AbortSignal.timeout(30000),
+      })
+      if (!response.ok) throw new Error('TTS failed')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const audio = new Audio(url)
+      audioRef.current = audio
+      audio.onended = () => {
+        setPlaying(false)
+        URL.revokeObjectURL(url)
+      }
+      audio.onerror = () => {
+        setPlaying(false)
+        URL.revokeObjectURL(url)
+      }
+      await audio.play()
+      setPlaying(true)
+    } catch {
+      setPlaying(false)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className="soft listen-btn"
+      disabled={disabled || loading}
+      onClick={handleListen}
+    >
+      {loading ? <Loader2 size={16} className="spin" /> : <Volume2 size={16} />}
+      {playing ? 'Stop' : `Listen (${lang.toUpperCase()})`}
+    </button>
+  )
+}
+
+function ProjectHighlightsCard({
+  highlights,
+}: {
+  highlights: NonNullable<Room['me']>['projectHighlights']
+}) {
+  if (!highlights) return null
+  return (
+    <div className="project-highlights">
+      <div className="highlights-header">
+        <Sparkles size={14} />
+        <span>Project</span>
+      </div>
+      {highlights.title && <p className="highlights-title">{highlights.title}</p>}
+      {highlights.facts.length > 0 && (
+        <ul className="highlights-facts">
+          {highlights.facts.slice(0, 2).map((fact, i) => (
+            <li key={i}>{fact}</li>
+          ))}
+        </ul>
+      )}
+      {highlights.conversationStarter && (
+        <p className="highlights-starter">{highlights.conversationStarter}</p>
+      )}
+      <a
+        href={highlights.sourceUrl}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className="highlights-link"
+      >
+        View project <ExternalLink size={14} />
+      </a>
+    </div>
+  )
+}
+
 function Directory({
   room,
   edit,
@@ -234,6 +337,8 @@ function Directory({
 }) {
   const [confirm, setConfirm] = useState(false)
   const [issue, setIssue] = useState('')
+  const [listenLang, setListenLang] = useState<'en' | 'th'>('en')
+
   async function hello(target: string, want: boolean) {
     try {
       await api('hello', { target, want })
@@ -256,7 +361,10 @@ function Directory({
       <details>
         <summary>Your card · {me.alias}</summary>
         <Details card={me} />
-        <p>{me.project ? 'Nickname and bot visible in town.' : 'Hidden from the public town screen.'}</p>
+        <p>
+          {me.project ? 'Nickname and bot visible in town.' : 'Hidden from the public town screen.'}
+        </p>
+        {me.projectHighlights && <ProjectHighlightsCard highlights={me.projectHighlights} />}
       </details>
       <div className="row">
         <button className="soft" onClick={edit}>
@@ -274,18 +382,50 @@ function Directory({
       <p>
         {sorted.length
           ? 'Shared topics come first. Say hello privately. Only mutual hellos reveal profile links and a meeting code.'
-          : 'You’re first! Keep this page open. New cards appear here as people join.'}
+          : "You're first! Keep this page open. New cards appear here as people join."}
       </p>
+      {room.capabilities.elevenLabsConfigured && (
+        <div className="lang-toggle">
+          <span>Listen language:</span>
+          <button
+            type="button"
+            className={listenLang === 'en' ? 'chip' : 'chip muted'}
+            aria-pressed={listenLang === 'en'}
+            onClick={() => setListenLang('en')}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            className={listenLang === 'th' ? 'chip' : 'chip muted'}
+            aria-pressed={listenLang === 'th'}
+            onClick={() => setListenLang('th')}
+          >
+            TH
+          </button>
+        </div>
+      )}
       {issue && <p role="alert">{issue}</p>}
       {sorted.map(({ c, common }) => (
         <section key={c.id}>
           {common.length > 0 && <h3>Both into {common.join(' + ')}</h3>}
           <Details card={c} />
           {c.meeting && (
-            <p className="match" role="status">
-              You both said hello! Find each other by the coffee table with the same lantern code:{' '}
-              <b>{c.meeting}</b>
-            </p>
+            <>
+              <p className="match" role="status">
+                You both said hello! Find each other by the coffee table with the same lantern code:{' '}
+                <b>{c.meeting}</b>
+              </p>
+              {c.projectHighlights && <ProjectHighlightsCard highlights={c.projectHighlights} />}
+              {room.capabilities.elevenLabsConfigured && (
+                <div className="listen-row">
+                  <ListenButton
+                    text={`${c.alias} can help with: ${c.offer}. They need help with: ${c.ask}.${c.projectHighlights?.conversationStarter ? ` Try asking: ${c.projectHighlights.conversationStarter}` : ''}`}
+                    lang={listenLang}
+                  />
+                </div>
+              )}
+            </>
           )}
           <button className="soft" onClick={() => hello(c.id, !c.invited)}>
             {!c.invited ? 'Say hello' : c.meeting ? 'Disconnect' : 'Hello sent · Undo'}
@@ -298,6 +438,7 @@ function Directory({
     </main>
   )
 }
+
 function App() {
   const [room, setRoom] = useState<Room>()
   const [error, setError] = useState('')
@@ -390,6 +531,7 @@ function App() {
     </>
   )
 }
+
 createRoot(document.getElementById('root')!).render(
   location.pathname === '/bot' ? <BotReply /> : <App />,
 )

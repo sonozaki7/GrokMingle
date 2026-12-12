@@ -1,9 +1,22 @@
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import { event, type Room, type Member, type Draft } from '../shared/event'
+import { event, type Room, type Member, type Draft, type Capabilities } from '../shared/event'
+import { isConfigured as isExaConfigured } from './exa'
+import { isConfigured as isElevenLabsConfigured } from './elevenlabs'
 
 const detail = z.string().trim().min(3).max(160)
 const draft = z.object({ offer: detail, ask: detail, spark: z.string().trim().max(120) }).strict()
+const projectHighlightsSchema = z
+  .object({
+    title: z.string().max(200),
+    facts: z.array(z.string().max(300)).max(5),
+    sourceUrl: z.string().max(500).url(),
+    conversationStarter: z.string().max(300),
+    fetchedAt: z.number(),
+  })
+  .strict()
+  .nullable()
+
 const profile = draft
   .extend({
     alias: z.string().trim().min(1).max(24),
@@ -32,6 +45,7 @@ const profile = draft
         }),
     ]),
     project: z.boolean(),
+    projectHighlights: projectHighlightsSchema.optional(),
     consent: z.literal(true),
   })
   .strict()
@@ -50,11 +64,16 @@ export class Party {
   snapshot(key: string, joinUrl: string, publicBotUrl: string): Room {
     const me = this.members.get(key)?.card ?? null
     const cards = Array.from(this.members.values(), (m) => m.card)
+    const capabilities: Capabilities = {
+      exaConfigured: isExaConfigured(),
+      elevenLabsConfigured: isElevenLabsConfigured(),
+    }
     return {
       me,
       total: cards.length,
       joinUrl,
       publicBotUrl,
+      capabilities,
       visitors: cards.filter((c) => c.project).map(({ id, alias, kind }) => ({ id, alias, kind })),
       paired: !!me || !!this.check(key),
       firstDraft: this.check(key),
@@ -71,7 +90,13 @@ export class Party {
                     .join('-')
                     .toUpperCase()
                 : ''
-              return { ...c, link: mutual ? c.link : '', invited, meeting }
+              return {
+                ...c,
+                link: mutual ? c.link : '',
+                projectHighlights: mutual ? c.projectHighlights : null,
+                invited,
+                meeting,
+              }
             })
         : [],
     }
@@ -107,7 +132,11 @@ export class Party {
     )
       return 'That nickname is in use. Try a different one.'
     if (prior) this.clearHellos(prior.card.id)
-    const card = { ...data, id: prior?.card.id ?? id() }
+    const card: Member = {
+      ...data,
+      id: prior?.card.id ?? id(),
+      projectHighlights: data.projectHighlights ?? null,
+    }
     this.members.set(key, { card, until: Date.now() + 8 * 60 * 60 * 1000 })
     this.pending.delete(key)
     return null
